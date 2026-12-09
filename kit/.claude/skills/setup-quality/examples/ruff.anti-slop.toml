@@ -1,0 +1,34 @@
+# Anti-slop and complexity rules for Ruff. Merge these tables into your pyproject.toml.
+# Each rule family is tagged with the engineering-standard section it enforces.
+
+[tool.ruff.lint]
+select = [
+  "E", "F", "W",   # pycodestyle and pyflakes: errors, unused imports and variables
+  "B",             # bugbear: likely bugs
+  "C90",           # mccabe complexity (S5.2)
+  "PL",            # pylint: too many args, branches, statements, magic values (S5, S8)
+  "T20",           # print statements left in code (S5.6)
+  "FIX", "TD",     # TODO / FIXME / XXX / HACK comments (S30.1)
+  "ERA",           # commented-out code (S5.6)
+  "PGH",           # blanket "type: ignore" and "noqa" (S10.1)
+  "RUF100",        # unused noqa directives
+  "S",             # bandit security checks (S14)
+  "SIM", "RET",    # needless complexity, else-after-return (S5.3)
+  "ARG",           # unused arguments
+  "PT",            # pytest style
+  "BLE",           # blind "except Exception" (S12.1)
+  "ANN",           # missing type annotations (S10.1)
+  "DTZ",           # naive datetimes (S15.4)
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 10
+max-returns = 4
+max-statements = 40
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ANN"]   # asserts and literal values are fine in tests

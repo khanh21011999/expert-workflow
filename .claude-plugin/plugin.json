@@ -1,0 +1,21 @@
+{
+  "name": "expert-workflow",
+  "displayName": "Expert Workflow (anti-slop)",
+  "description": "Make Claude Code work like a senior engineer: plan-before-code gate, guardrail hooks, linter-backed anti-slop checks, independent review, small PRs. Run /expert-workflow:init in a project to set it up.",
+  "version": "1.0.0",
+  "author": {
+    "name": "khanh21011999",
+    "url": "https://github.com/khanh21011999"
+  },
+  "keywords": [
+    "workflow",
+    "quality",
+    "code-review",
+    "guardrails",
+    "hooks",
+    "anti-slop"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/khanh21011999/expert-workflow",
+  "repository": "https://github.com/khanh21011999/expert-workflow"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "anti-slop",
+  "description": "Expert engineering workflow for Claude Code: plan-before-code gate, guardrail hooks, anti-slop checks and independent review.",
+  "owner": {
+    "name": "khanh21011999"
+  },
+  "plugins": [
+    {
+      "name": "expert-workflow",
+      "source": "./",
+      "description": "Plan-before-code gate, guardrail hooks, anti-slop checks and independent review for Claude Code. Set up a project with /expert-workflow:init."
+    }
+  ]
+}

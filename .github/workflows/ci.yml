@@ -1,0 +1,55 @@
+name: Kit CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  selftest:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use macOS's own bash 3.2 for every script
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p "$RUNNER_TEMP/bash32"
+          ln -sf /bin/bash "$RUNNER_TEMP/bash32/bash"
+          echo "$RUNNER_TEMP/bash32" >> "$GITHUB_PATH"
+          command -v jq || brew install jq
+
+      - name: Tool versions
+        run: bash --version | head -1; git --version; jq --version; perl -v | sed -n 2p
+
+      - name: Guardrail self-test
+        run: kit/scripts/selftest.sh
+
+      - name: Installer smoke test
+        run: |
+          set -e
+          P="$RUNNER_TEMP/sample"
+          mkdir -p "$P" && cd "$P"
+          git init -q -b main && git config user.email ci@example.com && git config user.name CI
+          echo '{"name":"sample","scripts":{"test":"node -e 0"},"devDependencies":{"typescript":"5"}}' > package.json
+          git add -A && git commit -qm init
+          "$GITHUB_WORKSPACE/install.sh" "$P"
+          bash -n .claude/quality.conf
+          grep -q '^CHECK_COMMANDS=' .claude/quality.conf
+          git add -A && git commit -qm kit
+          "$GITHUB_WORKSPACE/install.sh" "$P" --no-selftest
+          test -z "$(git status --porcelain -- .claude/quality.conf CLAUDE.md)" || { git status; exit 1; }
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -x -S warning install.sh kit/.claude/hooks/*.sh kit/scripts/*.sh
+      - name: JSON and YAML are valid
+        run: |
+          for f in .claude-plugin/*.json kit/.claude/settings.json; do jq empty "$f"; done
+          python3 -c "import yaml,glob; [yaml.safe_load(open(f)) for f in glob.glob('kit/.github/workflows/*.yml')]"

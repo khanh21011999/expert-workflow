@@ -1,0 +1,44 @@
+# Anti-slop and complexity rules for golangci-lint (v1 config format).
+# Copy to .golangci.yml. If you use golangci-lint v2, run `golangci-lint migrate` on it.
+linters:
+  enable:
+    - errcheck      # unchecked errors (S12.1)
+    - gosec         # security (S14)
+    - gocyclo       # cyclomatic complexity (S5.2)
+    - gocognit      # cognitive complexity
+    - funlen        # function length
+    - nestif        # deep nesting (S5.3)
+    - dupl          # duplicated code (S6.2)
+    - godox         # TODO / FIXME / HACK left in code (S30.1)
+    - forbidigo     # debug prints (S5.6)
+    - nolintlint    # every nolint must be specific and explained
+    - revive
+    - unparam
+    - goconst       # repeated strings that should be constants
+
+linters-settings:
+  gocyclo:
+    min-complexity: 10
+  gocognit:
+    min-complexity: 15
+  funlen:
+    lines: 60
+    statements: 40
+  nestif:
+    min-complexity: 4
+  dupl:
+    threshold: 100
+  godox:
+    keywords: [TODO, FIXME, XXX, HACK]
+  forbidigo:
+    forbid:
+      - '^fmt\.Print.*$'
+      - '^print(ln)?$'
+  nolintlint:
+    require-explanation: true
+    require-specific: true
+
+issues:
+  exclude-rules:
+    - path: _test\.go
+      linters: [funlen, dupl, goconst]
