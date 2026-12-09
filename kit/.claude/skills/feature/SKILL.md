@@ -26,7 +26,7 @@ Implement the approved spec. Extra instructions: $ARGUMENTS
 
 4. Verify
    - Run the Checks command, then the Full checks command from AGENTS.md, and keep their output for the report.
-   - Pull request size: `.claude/hooks/track-changes.sh size` prints the changed lines (lock files not counted). Over the limit in AGENTS.md: stop and propose how to split it.
+   - Pull request size: `.claude/hooks/track-changes.sh size` prints the changed lines (lock and minified files not counted). Over the limit in AGENTS.md: stop and propose how to split it.
    - Docs: if public API files changed, the README, API docs or CHANGELOG changed too.
    - Run the app or the affected flow if possible.
    - Read your own full diff: `.claude/hooks/track-changes.sh branch` (the whole pull request). Remove anything the spec did not ask for.

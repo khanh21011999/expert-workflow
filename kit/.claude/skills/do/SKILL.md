@@ -16,7 +16,7 @@ echo "Base branch: $(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev
 s=$(cat .claude/.state/active-spec 2>/dev/null); if [ -n "$s" ] && [ -f "$s" ]; then echo "Active spec: $s ($(grep -m1 -i '^Status:' "$s"))"; else echo "Active spec: none"; fi
 grep -q '<FILL: command' AGENTS.md 2>/dev/null && echo "Setup: the Commands in AGENTS.md are not filled in yet"
 grep -c '<FILL' AGENTS.md 2>/dev/null | sed 's/^/Unfilled AGENTS.md lines: /'
-echo "Changed this session: $(.claude/hooks/track-changes.sh files 2>/dev/null | wc -l | tr -d ' ') files"
+echo "Changed this session: $(CLAUDE_TRACK_SESSION="${CLAUDE_SESSION_ID}" .claude/hooks/track-changes.sh files 2>/dev/null | wc -l | tr -d ' ') files"
 echo "Uncommitted files: $(git status --short 2>/dev/null | wc -l | tr -d ' ')"
 git log --oneline -5 2>/dev/null
 gh pr view --json number,state,reviewDecision,url 2>/dev/null || echo "Pull request: none found (or gh unavailable)"
@@ -67,7 +67,7 @@ Rules for choosing:
 When the request says "in the background", "in parallel" or "while I keep working", or the user picks that option:
 - bugfix, refactor, spike or spec: ask with AskUserQuestion to confirm (a separate session uses its own tokens). Then start it in its own worktree, branched from the base branch, and tell the user its name:
   `claude --bg --worktree <short-kebab-name> --name <short-kebab-name> "/<workflow> <the request>"`
-  The kit must be committed on the base branch for the new session to have the commands and rules; if it isn't (`git ls-files .claude/skills/do/SKILL.md` prints nothing), say so and run the work here instead. Then subscribe to its idle notice (SendMessage with `notify_when_idle`) so you can tell the user when it finishes. They can watch and answer it with `claude agents`, or `claude attach <name>`.
+  The new session's worktree starts from the base branch on origin, so the kit must be pushed there for it to have the commands and rules. Check with `git fetch -q origin && git cat-file -e "$(git symbolic-ref -q --short refs/remotes/origin/HEAD)":.claude/skills/do/SKILL.md`; if that fails, say so (the setup PR isn't merged yet) and run the work here instead. Then subscribe to its idle notice (SendMessage with `notify_when_idle`) so you can tell the user when it finishes. They can watch and answer it with `claude agents`, or `claude attach <name>`.
 - feature (an approved spec on this branch): a new worktree would not have this branch's work. Tell the user to send this session to the background with `/bg build it`, or to run it unattended from a terminal: `claude -p "/goal every acceptance criterion in <spec> has a passing test and the Full checks pass"`.
 
 ## Then follow it

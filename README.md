@@ -9,7 +9,7 @@ Once a project is set up, Claude:
 - **plans before it codes.** `/spec` works in Claude Code's plan mode, where nothing can be edited, and the spec is written only after you approve the plan.
 - **checks its work with your project's own tools.** Your typecheck, linter, tests, coverage, secrets scan and dependency audit, listed in `AGENTS.md` and run the same way in CI.
 - **is reviewed by someone who didn't write the code.** Read-only reviewer subagents check the whole pull request against your spec and a 32-section engineering standard. Claude Code's own `/code-review`, `/simplify` and `/security-review` add their checks on top.
-- **can't call it done without evidence.** A built-in prompt hook reads Claude's final message and sends it back to work if it claims success without passing checks, or with skipped tests or placeholders.
+- **can't call it done without evidence.** A built-in agent hook checks the session transcript and sends Claude back to work if it claims success without having actually run passing checks, weakened tests, left placeholders, or marked a spec approved without your approval.
 - **works on a branch in small, reviewed pull requests,** and you merge.
 
 > **Judgement over scripts.** Code quality can't be judged by pattern-matching shell scripts: they miss real problems, flag harmless code, and break. This kit uses one small script, which only tracks what each session changed. Everything else is Claude Code's own features (plan mode, subagents, permissions, the sandbox, prompt hooks), your project's real tools, independent review, and you.
@@ -69,7 +69,7 @@ Open Claude Code in your project and run:
 Claude then:
 
 1. **Branches.** Creates `chore/expert-workflow`, so the setup is its own reviewable change.
-2. **Asks two questions.** Whether to show the workflow status line, and whether to turn on Claude Code's sandbox. Both are personal settings.
+2. **Asks three questions.** Whether to show the workflow status line and turn on Claude Code's sandbox (both personal settings), and whether to add Claude's GitHub workflows (a review on every PR and `@claude` in comments; off unless you want them).
 3. **Installs.** Copies the kit without overwriting your files; your `.claude/settings.json` and `AGENTS.md` are merged, not replaced.
 4. **Sets up your quality tools.** Reads the project, then proposes the commands (checks, full checks, format), the anti-slop linter rules, architecture rules and CI steps. **Every command is run once before it's written down.** You approve the proposal.
 5. **Drafts `AGENTS.md`.** Project, architecture and conventions, with anything inferred marked for you to confirm.
@@ -141,8 +141,8 @@ flowchart LR
     PR2 -->|force push, --no-verify| BL3[Denied]
     PR2 -->|push, reset, rm -rf, deploy| ASK2[Asks you]
     PR2 -->|writes outside the project| BL4[Blocked by the sandbox]
-    D --> FC{"Finish check<br/>(prompt hook)"}
-    FC -->|no passing checks shown,<br/>skipped tests, placeholders| BACK[Back to work, with the reason]
+    D --> FC{"Finish check<br/>(agent hook, reads the transcript)"}
+    FC -->|checks not actually run or failing,<br/>weakened tests, placeholders,<br/>spec approved without you| BACK[Back to work, with the reason]
     FC -->|question or NEEDS_INPUT| OK1[Stops and asks you]
     FC -->|evidence shown| OK2[Done]
 ```
@@ -234,7 +234,7 @@ No single layer is enough; together they cover each other's gaps.
 | **Approved plans** | `/spec` runs in plan mode, where edits aren't possible; you approve the plan before the spec exists | Plan mode |
 | **Your project's tools** | Typecheck, linter with anti-slop rules (no debug output, no TODOs, no skipped tests, no blanket suppressions, complexity limits), tests with changed-line coverage, secrets scan, dependency audit, architecture rules | Your toolchain, set up and verified by `/setup-quality` |
 | **Independent review** | Read-only reviewers who didn't write the code: `/critique` and `/spec-review` against your spec and standard; Claude Code's `/code-review`, `/simplify` and `/security-review`; the Claude PR review in CI | Subagents, built-in commands, GitHub Actions |
-| **The finish check** | A model reads Claude's final message; "done" without passing checks, or with skipped tests or placeholders, sends it back to work with the reason. Questions and `NEEDS_INPUT:` pass. When unsure it lets Claude stop, so it can't trap it in a loop | A prompt-based Stop hook (no script) |
+| **The finish check** | When Claude says it's done, an agent reads the session transcript: the checks must actually have run after the last edit and passed, no test weakened, no placeholders, and any spec marked approved must follow your approval. Otherwise Claude goes back to work with the reason. Questions, `NEEDS_INPUT:` and plain answers pass at once without reading anything. When unsure it lets Claude stop, so it can't trap it in a loop | An agent-based Stop hook (experimental Claude Code feature; no script) |
 | **Permissions** | Secrets can't be read or edited; Claude can't edit its own settings, skills or agents; force pushes and `--no-verify` are denied; pushes, resets, `rm -rf`, publishing and deploys ask you | `.claude/settings.json` |
 | **Sandbox** (optional) | Shell commands can't write outside the project or into Claude Code's settings, enforced by the operating system | Claude Code's sandbox |
 | **CI and branch protection** | The same Full checks on every PR; merges need a green run and your approval | GitHub |
@@ -253,9 +253,9 @@ The kit's only script, `.claude/hooks/track-changes.sh`. It judges nothing and b
 | `track-changes.sh files` | Files changed this session: committed or not, and new files. Your edits from before the session and files you had lying around untracked are left out |
 | `track-changes.sh diff` | The session's changes as one diff |
 | `track-changes.sh branch` | The whole branch as its pull request will show it |
-| `track-changes.sh size` | Lines changed in that pull request, lock files not counted (for the PR size limit) |
+| `track-changes.sh size` | Lines changed in that pull request, lock and minified files not counted (for the PR size limit) |
 
-It runs as a `SessionStart` hook. A resumed, cleared or compacted session keeps its original starting point, and switching or creating branches during the session doesn't lose anything. Snapshots live in `.claude/.state/sessions/` and under `refs/claude/sessions/`, so git keeps them; the 30 most recent are kept. `/spec-review`, `/do`, `/feature` and the status line use it.
+It runs as a `SessionStart` hook. A resumed, cleared or compacted session keeps its original starting point, and switching or creating branches during the session doesn't lose anything. Snapshots live in `.claude/.state/sessions/` and under `refs/claude/sessions/`, so git keeps them; the 30 most recent are kept. Each session asks for its own changes by session ID, so two sessions in the same folder don't mix them up. The diffs leave out lock, minified and source-map files, with a note naming the ones that changed, so a dependency bump can't bury the real change. `/spec-review`, `/do`, `/feature` and the status line use it.
 
 The status line (opt-in) is the other small script: one line with the branch, files changed this session, the spec and its status, and the next command to type.
 
@@ -286,7 +286,7 @@ To reduce shared blind spots, set `model:` in the reviewer to a different model 
 | **Skills that run in a subagent** (`context: fork`, `background: false`) | `/spec-review` and `/critique` run their agent and wait, so the build can act on the findings in the same turn |
 | **Subagents** and **Explore** subagents | Read-only reviewers; parallel research during planning |
 | **Subagent memory** (`memory: project`) | Reviewers remember this codebase's recurring problems |
-| **Prompt-based hooks** | The finish check, with no script |
+| **Agent hooks** (experimental) | The finish check, which verifies claims against the transcript, with no script |
 | **Hooks** (`SessionStart`) | The session tracker |
 | **Permissions** and the **sandbox** | Protected files and commands; OS-level limits on shell writes |
 | **Built-in commands** | `/ship`, `/code-review`, `/simplify`, `/security-review` instead of kit copies |
@@ -356,7 +356,7 @@ Plus the ISO/IEC 25010 quality attributes and an expert mindset. Design and simp
 | `.claude/kit-manifest.txt` | The kit's files, so upgrades can remove ones a new version drops | Kit |
 | `.claude/agent-memory/` | What the reviewers learned (created as they work; commit it) | Agents |
 | `specs/TEMPLATE.md`, `docs/adr/TEMPLATE.md` | Spec and decision record templates | You |
-| `.github/workflows/` | `quality.yml` (filled by `/setup-quality`), `claude.yml`, `claude-review.yml` | You |
+| `.github/workflows/` | `quality.yml` (filled by `/setup-quality`); `claude.yml` and `claude-review.yml` only if you asked for Claude on GitHub (they need the `ANTHROPIC_API_KEY` secret or the Claude GitHub app) | You |
 
 ---
 
@@ -386,7 +386,9 @@ Without the plugin, from a clone of this repository: `./install.sh /path/to/proj
 | The tracker or finish check doesn't run | Install `jq`; accept the workspace trust dialog; restart Claude Code; check `/hooks` |
 | "No session snapshot yet" | The tracker starts with a session: restart Claude Code in the project |
 | The finish check keeps sending Claude back | Read its reason. Usually the checks weren't run or failed; if the work is truly blocked, Claude should end with `NEEDS_INPUT:` |
-| The finish check let something through | It's a judgement, not a gate: `/spec-review`, CI and branch protection are the hard stops |
+| The finish check let something through | It's a model's judgement, not a gate: `/spec-review`, CI and branch protection are the hard stops |
+| The finish check makes every reply slower | It answers plain replies and questions at once, without reading the transcript; only "done" claims are verified, which takes a little longer. If the team decides it isn't worth it, remove the `Stop` entry from `.claude/settings.json` |
+| Claude's GitHub review fails | Add the `ANTHROPIC_API_KEY` repository secret (Settings → Secrets and variables → Actions), or run `/install-github-app` in Claude Code |
 | A question from Claude never closes | Questions wait for your answer. Set `askUserQuestionTimeout` (for example `5m`) in `/config` to let Claude carry on |
 | Too many permission prompts | Run `/fewer-permission-prompts`, or allow your test commands in `.claude/settings.local.json` |
 | The sandbox blocks a command that needs the network | Approve it when asked, or adjust the sandbox settings with `/sandbox` |
@@ -401,7 +403,8 @@ Without the plugin, from a clone of this repository: `./install.sh /path/to/proj
 - **The finish check and the reviewers are models.** They catch a lot, not everything. The hard gates are permission rules, the sandbox, CI and branch protection, and you.
 - **Without the sandbox, shell commands aren't restricted beyond the permission rules.** Turn it on where your platform supports it.
 - **Branch protection is on GitHub, not in the kit.** Until you enable it, nothing stops a merge to `main` except your confirmation of pushes.
-- **Newer Claude Code features.** Plan mode approval, the subagent skills, memory, background sessions and prompt hooks were written from the documentation; the kit's tests cover the two scripts and the installer, not a live session. Report anything that misbehaves.
+- **Newer Claude Code features.** Plan mode approval, the subagent skills, memory, background sessions and the agent hook (marked experimental by Claude Code) were written from the documentation; the kit's tests cover the two scripts and the installer, not a live session. Report anything that misbehaves.
+- **Other coding agents get instructions, not enforcement.** `AGENTS.md` tells them to write a spec and wait for approval, run the checks and review their own diff against the standard, but the commands, reviewers and finish check are Claude Code's. CI and branch protection cover everyone.
 - **Some things stay human.** Keep human review for anything high-risk: auth, payments, data migrations, infrastructure.
 
 ---

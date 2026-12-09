@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Copies the expert-workflow kit into a project. Usually run for you by /expert-workflow:init.
 #
-#   ./install.sh [PROJECT_DIR] [--upgrade] [--statusline] [--sandbox]
+#   ./install.sh [PROJECT_DIR] [--upgrade] [--statusline] [--sandbox] [--claude-ci]
 #
 #   --upgrade     replace the kit's own files (skills, agents, the two hook scripts) with this
 #                 version, and remove kit files that this version no longer has
 #   --statusline  show the workflow state and the next command in Claude Code's status line
 #   --sandbox     turn on Claude Code's sandbox, which limits what shell commands can write
 #   (both personal: written to .claude/settings.local.json, which is not committed)
+#   --claude-ci   add the Claude GitHub workflows: a review on every pull request and @claude in comments
+#                 (they need the ANTHROPIC_API_KEY repository secret, or the Claude GitHub app)
 #
 # Your files are never overwritten: AGENTS.md, .claude/rules/, the templates and the CI workflows are
 # kept, and .claude/settings.json is merged. Project instructions live in AGENTS.md, which Claude Code and
@@ -17,13 +19,14 @@ set -uo pipefail
 
 REPO=$(cd "$(dirname "$0")" && pwd -P)
 KIT="$REPO/kit"
-TARGET="" UPGRADE=false STATUSLINE=false SANDBOX=false
+TARGET="" UPGRADE=false STATUSLINE=false SANDBOX=false CLAUDE_CI=false
 for arg in "$@"; do
   case "$arg" in
     --upgrade) UPGRADE=true ;;
     --statusline) STATUSLINE=true ;;
     --sandbox) SANDBOX=true ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    --claude-ci) CLAUDE_CI=true ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     -*) echo "Unknown option: $arg" >&2; exit 1 ;;
     *) TARGET="$arg" ;;
   esac
@@ -46,7 +49,7 @@ OLD_RULES='["Edit(./.claude/quality.conf)","Edit(./scripts/approve-spec.sh)","Ed
 SETTINGS_NEW=$(mktemp)
 { cat .claude/settings.json 2>/dev/null || echo '{}'; } | jq -s --arg old "$OLD_HOOKS" --argjson oldrules "$OLD_RULES" '
   def uniq_list: reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end);
-  def kit_hook: ((.command // "") | test($old)) or ((.prompt // "") | startswith("You decide whether Claude may end its turn"));
+  def kit_hook: ((.command // "") | test($old)) or ((.prompt // "") | test("^You (decide|check) whether Claude may end its turn"));
   .[0] as $mine | .[1] as $kit
   | $mine
   | .permissions.deny = (((($mine.permissions.deny // []) - $oldrules) + ($kit.permissions.deny // [])) | uniq_list)
@@ -100,8 +103,10 @@ fi
 printf '%s\n' "$KIT_FILES" > "$MANIFEST"
 
 # ---- project-owned files: added only when missing
-for rel in $(cd "$KIT" && ls .claude/rules/*.md) specs/TEMPLATE.md docs/adr/TEMPLATE.md \
-           .github/workflows/quality.yml .github/workflows/claude.yml .github/workflows/claude-review.yml; do
+CI_FILES=".github/workflows/quality.yml"
+$CLAUDE_CI && CI_FILES="$CI_FILES .github/workflows/claude.yml .github/workflows/claude-review.yml"
+# shellcheck disable=SC2086  # word splitting of the file lists is intended
+for rel in $(cd "$KIT" && ls .claude/rules/*.md) specs/TEMPLATE.md docs/adr/TEMPLATE.md $CI_FILES; do
   [ -e "$rel" ] || { mkdir -p "$(dirname "$rel")" && cp "$KIT/$rel" "$rel" && ADDED+=("$rel"); }
 done
 touch .claude/.gitignore
@@ -153,4 +158,5 @@ echo "Installed the workflow kit into $TARGET"
 [ ${#REMOVED[@]} -gt 0 ] && echo "Removed (no longer part of the kit): ${REMOVED[*]}"
 [ ${#MERGED[@]} -gt 0 ] && echo "Merged: ${MERGED[*]}"
 [ -f .claude/quality.conf ] && echo "Note: .claude/quality.conf is no longer used. /expert-workflow:init moves its commands into AGENTS.md; then delete it."
+$CLAUDE_CI && [ -f .github/workflows/claude-review.yml ] && echo "Claude on GitHub needs the ANTHROPIC_API_KEY repository secret (Settings > Secrets and variables > Actions), or run /install-github-app in Claude Code."
 echo "Next: restart Claude Code in this project, then run /setup-quality (or let /expert-workflow:init do it)."

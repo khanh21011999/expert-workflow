@@ -6,7 +6,10 @@
 #   track-changes.sh files    files changed since the session began: committed or not, and new files
 #   track-changes.sh diff     the session's changes as one diff
 #   track-changes.sh branch   the whole branch, as its pull request will show it (since it left the base branch)
-#   track-changes.sh size     how many lines that pull request changes, lock files not counted
+#   track-changes.sh size     how many lines that pull request changes, lock and minified files not counted
+#
+# The diffs leave out lock files and minified or source-map files (they bury the real change); a note
+# names the ones that changed. Set CLAUDE_TRACK_SESSION to pick a session; otherwise the latest is used.
 #
 # Snapshots are kept in .claude/.state/sessions/ (git-ignored) and under refs/claude/sessions/, so git
 # doesn't garbage-collect them. The 30 most recent sessions are kept.
@@ -28,6 +31,12 @@ cd "$ROOT" || exit 1
 STATE=.claude/.state/sessions
 EMPTY_TREE=4b825dc642cb6eb9a060e54bf8d69288fbee4904
 EXCLUDE=(':(exclude).claude/.state' ':(exclude).claude/agent-memory*' ':(exclude)*.progress.md')
+NOISE='(^|/|[[:space:]])(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|poetry\.lock|uv\.lock|Pipfile\.lock|Cargo\.lock|go\.sum|composer\.lock|Gemfile\.lock|[^/]*\.min\.(js|css)|[^/]*\.map)$'
+NOISE_SPECS=(':(glob,exclude)**/package-lock.json' ':(glob,exclude)**/npm-shrinkwrap.json' ':(glob,exclude)**/pnpm-lock.yaml'
+  ':(glob,exclude)**/yarn.lock' ':(glob,exclude)**/bun.lock' ':(glob,exclude)**/bun.lockb' ':(glob,exclude)**/poetry.lock'
+  ':(glob,exclude)**/uv.lock' ':(glob,exclude)**/Pipfile.lock' ':(glob,exclude)**/Cargo.lock' ':(glob,exclude)**/go.sum'
+  ':(glob,exclude)**/composer.lock' ':(glob,exclude)**/Gemfile.lock' ':(glob,exclude)**/*.min.js' ':(glob,exclude)**/*.min.css'
+  ':(glob,exclude)**/*.map')
 
 # new_files LIST_FILE: untracked files that are not in LIST_FILE (or all of them without one).
 new_files() {
@@ -35,6 +44,12 @@ new_files() {
     | { if [ -s "${1:-}" ]; then grep -vxF -f "$1" || true; else cat; fi; }
 }
 show_new() { while IFS= read -r f; do [ -n "$f" ] && git diff --no-index -- /dev/null "$f"; done; return 0; }
+# noise_note FILE_LIST: one line naming lock and minified files that changed but aren't shown.
+noise_note() {
+  local n; n=$(grep -E "$NOISE" | tr '\n' ' ' | sed 's/ $//')
+  [ -n "$n" ] && printf '\n# Not shown (lock, minified or source-map files that changed): %s\n' "$n"
+  return 0
+}
 
 # The base branch: what origin/HEAD points to, else a local main or master.
 base_ref() {
@@ -45,7 +60,7 @@ base_ref() {
 
 # load_session: sets SESSION_ID and SESSION_BASE for this session (or the latest one), or exits.
 load_session() {
-  SESSION_ID="${CLAUDE_TRACK_SESSION:-}"
+  SESSION_ID=$(printf '%s' "${CLAUDE_TRACK_SESSION:-}" | tr -cd 'A-Za-z0-9-')
   [ -z "$SESSION_ID" ] && SESSION_ID=$(cat "$STATE/latest" 2>/dev/null)
   if [ -z "$SESSION_ID" ] || [ ! -s "$STATE/$SESSION_ID.base" ]; then
     echo "No session snapshot yet: one is taken when a Claude Code session starts in this project." >&2; exit 1
@@ -92,8 +107,9 @@ case "$MODE" in
     ;;
   diff)
     load_session
-    git diff --no-renames "$SESSION_BASE" -- . "${EXCLUDE[@]}"
-    new_files "$STATE/$SESSION_ID.untracked" | show_new
+    git diff --no-renames "$SESSION_BASE" -- . "${EXCLUDE[@]}" "${NOISE_SPECS[@]}"
+    new_files "$STATE/$SESSION_ID.untracked" | grep -vE "$NOISE" | show_new
+    { git diff --name-only --no-renames "$SESSION_BASE" -- . "${EXCLUDE[@]}"; new_files "$STATE/$SESSION_ID.untracked"; } | noise_note
     ;;
   branch|size)
     ref=$(base_ref)
@@ -101,15 +117,15 @@ case "$MODE" in
     mb=$(git merge-base HEAD "$ref") || { echo "This branch shares no history with $ref." >&2; exit 1; }
     # Files that were already untracked when the session began are the user's, not part of the work.
     untracked_list=""
-    id="${CLAUDE_TRACK_SESSION:-$(cat "$STATE/latest" 2>/dev/null)}"
+    id=$(printf '%s' "${CLAUDE_TRACK_SESSION:-$(cat "$STATE/latest" 2>/dev/null)}" | tr -cd 'A-Za-z0-9-')
     [ -n "$id" ] && untracked_list="$STATE/$id.untracked"
     if [ "$MODE" = branch ]; then
-      git diff --no-renames "$mb" -- . "${EXCLUDE[@]}"
-      new_files "$untracked_list" | show_new
+      git diff --no-renames "$mb" -- . "${EXCLUDE[@]}" "${NOISE_SPECS[@]}"
+      new_files "$untracked_list" | grep -vE "$NOISE" | show_new
+      { git diff --name-only --no-renames "$mb" -- . "${EXCLUDE[@]}"; new_files "$untracked_list"; } | noise_note
     else
-      LOCKS='(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|poetry\.lock|uv\.lock|Pipfile\.lock|Cargo\.lock|go\.sum|composer\.lock|Gemfile\.lock)$'
-      { git diff --numstat --no-renames "$mb" -- . "${EXCLUDE[@]}" | grep -vE "$LOCKS" | awk '$1 != "-" {print $1 + $2}'
-        new_files "$untracked_list" | grep -vE "$LOCKS" | while IFS= read -r f; do [ -f "$f" ] && wc -l < "$f"; done
+      { git diff --numstat --no-renames "$mb" -- . "${EXCLUDE[@]}" | grep -vE "$NOISE" | awk '$1 != "-" {print $1 + $2}'
+        new_files "$untracked_list" | grep -vE "$NOISE" | while IFS= read -r f; do [ -f "$f" ] && wc -l < "$f"; done
       } | awk '{s += $1} END {print s + 0}'
     fi
     ;;

@@ -3,7 +3,11 @@
 # to remember the commands. Reads files only and prints one line.
 set -uo pipefail
 
-dir=$(jq -r '.workspace.current_dir // .cwd // empty' 2>/dev/null)
+INPUT=$(cat)
+dir=$(printf '%s' "$INPUT" | jq -r '.workspace.current_dir // .cwd // empty' 2>/dev/null)
+# This session's changes, not another session's in the same folder.
+CLAUDE_TRACK_SESSION=$(printf '%s' "$INPUT" | jq -r '.session_id // empty' 2>/dev/null)
+export CLAUDE_TRACK_SESSION
 cd "${dir:-${CLAUDE_PROJECT_DIR:-.}}" 2>/dev/null || exit 0
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "not a git repository"; exit 0; }
 cd "$(git rev-parse --show-toplevel)" || exit 0

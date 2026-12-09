@@ -44,6 +44,12 @@ Work the way a senior engineer on this team would. The full standard is .claude/
 - Reviews go through /spec-review and plan critiques through /critique: they run the read-only subagents with the full diff or spec loaded, and wait for the result. `.claude/hooks/track-changes.sh files` lists what this session changed; `diff` and `branch` show it. Use Explore subagents in parallel for broad codebase research, so your own context stays on the task.
 - Other sessions may be working in .claude/worktrees/. Never edit files there from this session; message that session (SendMessage) if it needs to know something.
 
+# Without Claude Code
+Other coding agents read this file too, without Claude Code's commands, reviewers and finish check. For them:
+- Features: write the spec in specs/<name>.md from specs/TEMPLATE.md with `Status: draft`, and wait until I approve it before writing code.
+- Before saying done: run the Checks command and show its output; then review your own diff against .claude/skills/engineering-standards/SKILL.md (S1–S32) and fix blockers and major problems.
+- Before a pull request: run the Full checks. CI runs them too, and nothing merges without a green run and my approval.
+
 # Definition of done
 - Every acceptance criterion in the spec has a passing test.
 - The Checks command passes after the last change; before a pull request, the Full checks command passes too. Report the commands and their output.

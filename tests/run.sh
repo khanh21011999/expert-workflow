@@ -34,6 +34,11 @@ start s1 resume
 check "resuming keeps the session's starting point" "3" "$($T files | wc -l | tr -d ' ')"
 check "branch diff covers the pull request, not files untracked before the session" "3" "$($T branch | grep -c '^diff --git a/src/')"
 check "size counts changed lines" "4" "$($T size)"
+printf '{"lockfileVersion": 3}\n' > package-lock.json; echo 'a=1' > src/app.min.js
+check "lock and minified files stay out of the review diff" "0" "$($T branch | grep -c '^diff --git a/\(package-lock.json\|src/app.min.js\)')"
+check "a note names the lock and minified files left out" "1" "$($T branch | grep -c 'Not shown.*package-lock.json.*src/app.min.js')"
+check "lock and minified files don't count toward the size" "4" "$($T size)"
+rm -f package-lock.json src/app.min.js
 mkdir -p .claude/.state && echo x > .claude/.state/junk
 check "session state is never reported" "0" "$($T files | grep -c '\.claude/\.state')"
 echo '{"session_id":"s1;rm -rf /","cwd":"'"$PWD"'"}' | $T start >/dev/null
@@ -50,12 +55,18 @@ sed -i.bak 's/<FILL: command[^>]*>/true/g' AGENTS.md && rm -f AGENTS.md.bak
 git switch -qc feat/y; echo x >> src/a.txt
 mkdir -p specs .claude/.state; printf 'Status: approved (2026-12-09)\n# Y\n' > specs/y.md; echo specs/y.md > .claude/.state/active-spec
 line=$(printf '{"workspace":{"current_dir":"%s"}}' "$PWD" | .claude/hooks/statusline.sh)
+start s3
+other=$(printf '{"session_id":"s2","workspace":{"current_dir":"%s"}}' "$PWD" | .claude/hooks/statusline.sh)
+check "status line counts its own session, not the latest one" "3" "$(printf '%s' "$other" | sed -E 's/.* ([0-9]+) changed this session.*/\1/')"
 check "status line shows changes, spec and next step" "⎇ feat/y · 3 changed this session · spec y: approved · next: /do build it  ·  /do ship it" "$line"
 
 echo "installer"
 repo
+check "Claude GitHub workflows only when asked" "quality.yml" "$(ls .github/workflows | tr '\n' ' ' | sed 's/ $//')"
+d=$(mktemp -d "$TMP/ci.XXXX"); ( cd "$d" && git init -q && "$REPO/install.sh" "$d" --claude-ci >/dev/null )
+check "--claude-ci adds the Claude GitHub workflows" "claude-review.yml claude.yml quality.yml" "$(ls "$d/.github/workflows" | tr '\n' ' ' | sed 's/ $//')"
 check "second install changes nothing" "" "$("$REPO/install.sh" "$PWD" >/dev/null; git status --porcelain -- . ':!notes.txt')"
-check "hooks: tracker and the finish prompt" "SessionStart:command Stop:prompt" "$(jq -r '.hooks | to_entries[] | "\(.key):\(.value[0].hooks[0].type)"' .claude/settings.json | tr '\n' ' ' | sed 's/ $//')"
+check "hooks: tracker and the finish check" "SessionStart:command Stop:agent" "$(jq -r '.hooks | to_entries[] | "\(.key):\(.value[0].hooks[0].type)"' .claude/settings.json | tr '\n' ' ' | sed 's/ $//')"
 check "a fresh install writes AGENTS.md and no CLAUDE.md" "AGENTS.md:yes CLAUDE.md:no" "AGENTS.md:$([ -f AGENTS.md ] && echo yes || echo no) CLAUDE.md:$([ -f CLAUDE.md ] && echo yes || echo no)"
 d=$(mktemp -d "$TMP/c.XXXX"); ( cd "$d" && git init -q && printf '# Our notes\nUse tabs.\n' > CLAUDE.md && "$REPO/install.sh" "$d" >/dev/null && "$REPO/install.sh" "$d" >/dev/null )
 check "a team's own CLAUDE.md is kept and imports AGENTS.md once" "Use tabs. 1" "$(grep -c 'Use tabs.' "$d/CLAUDE.md" | sed 's/1/Use tabs./') $(grep -cx '@AGENTS.md' "$d/CLAUDE.md")"

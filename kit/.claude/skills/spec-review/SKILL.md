@@ -26,13 +26,13 @@ git log --format='%h %s%n%b' "$(git merge-base HEAD "$b" 2>/dev/null || echo HEA
 ## Files changed in this session
 
 ```!
-.claude/hooks/track-changes.sh files 2>&1 || true
+CLAUDE_TRACK_SESSION="${CLAUDE_SESSION_ID}" .claude/hooks/track-changes.sh files 2>&1 || true
 ```
 
 ## The whole pull request
 
 ```!
-.claude/hooks/track-changes.sh branch 2>&1 || true
+CLAUDE_TRACK_SESSION="${CLAUDE_SESSION_ID}" .claude/hooks/track-changes.sh branch 2>&1 || true
 ```
 
 If the pull request section above is empty or shows an error, report that as a blocker: you cannot review what you cannot see. Pay most attention to the files changed in this session, but review the whole pull request.
