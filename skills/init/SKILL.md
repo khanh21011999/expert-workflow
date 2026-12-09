@@ -36,4 +36,5 @@ The installer and the kit ship with this plugin: `${CLAUDE_PLUGIN_ROOT}/install.
 6. Hand over
    - Summarize: what is enforced now, what is skipped and why, follow-up work (rules that existing code violates).
    - Tell me to restart Claude Code so every hook is surely loaded, then try one item from "Test the setup" in the kit's README.
+   - Tell me the one command to remember from now on: `/do <what I want>` picks the right workflow, and `/do` alone shows where things stand and what to type next.
    - Suggest opening a PR for the setup branch so the team reviews it, and protecting the main branch (PR required, the "Quality gate" check green, one approval, no force push).

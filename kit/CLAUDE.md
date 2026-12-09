@@ -27,6 +27,7 @@ Filled by /setup-quality from .claude/quality.conf.
 # How to work here
 Work the way a senior engineer on this team would. The full standard is the engineering-standards skill (S1–S32); the reviewers apply all of it.
 - Instruction priority: my explicit instruction → the approved spec → this file and .claude/rules → existing code conventions → the engineering standard. When they conflict, ask.
+- When I ask for work without a slash command, choose and follow a workflow exactly as .claude/skills/do/SKILL.md describes, and say which one you chose.
 - Features and larger changes start with /plan. A hook blocks code edits while the active spec is a draft; the approved spec is the contract.
 - Unsure whether an approach works? /spike first; spike code is never shipped.
 - Always work on a branch. Commit small, working steps with clear messages. Keep pull requests under the size limit in .claude/quality.conf; split bigger work.

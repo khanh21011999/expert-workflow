@@ -87,19 +87,29 @@ Then:
 - Protect `main` on GitHub (see [CI and branch protection](#ci-and-branch-protection)).
 - Run `/sandbox` once, for OS-level limits on what shell commands can reach.
 
-### 3. Work
+### 3. Work: the one command to remember
 
 ```
-/plan Let users reset their password by email. The link expires after 30 minutes and works once.
+/do <what you want, in plain words>
 ```
 
-Read the spec Claude writes. Approve it **in your own terminal**:
+`/do` picks the right workflow (plan, feature, bugfix, refactor, spike, ship, review, release or learn), says which one it chose and why, and follows it. Type `/do` on its own any time to see where things stand and exactly what to type next. A plain request without any command is routed the same way.
+
+A feature, start to finish:
+
+```
+/do Let users reset their password by email. The link expires after 30 minutes and works once.
+```
+
+Claude writes the spec. Read it, then approve it **in your own terminal** (Claude can't):
 
 ```bash
 scripts/approve-spec.sh
 ```
 
-Then build it with `/feature`, and ship it with `/ship`.
+Then `/do build it`, and `/do ship it`. A bug is just `/do <the symptom>`.
+
+The other commands below still work if you want to pick the workflow yourself.
 
 ---
 
@@ -206,8 +216,11 @@ A spec is ready to approve when:
 
 ## Prompts to use
 
+You only need one of these: `/do <anything>` chooses among the rest for you, and `/do` alone tells you the next step. Use the specific command when you want to choose yourself.
+
 | Situation | Type this |
 | --- | --- |
+| Anything, or "what now?" | `/do <what you want>` or just `/do` |
 | Set up or upgrade a project | `/expert-workflow:init` |
 | Re-check tools after changing the stack | `/setup-quality` |
 | New feature | `/plan <what and why, who it's for, constraints>` |
@@ -418,6 +431,7 @@ The one file to tune per project. `/expert-workflow:init` fills it, verifies eve
 
 | Command | What it does |
 | --- | --- |
+| `/do <request>` | The one to remember. Chooses the workflow for a plain-words request, says which and why, then follows that skill. With no request: shows branch, spec status, checks and PR state, and the exact next thing to type |
 | `/expert-workflow:init` | Installs or upgrades the workflow in a project: branch, install, detect, self-test, verify, approve, apply, commit |
 | `/setup-quality` | Verifies and completes `.claude/quality.conf`, linter rules, architecture config, `CLAUDE.md`, rule files and CI setup. Rerun it after a stack change |
 | `/plan <what and why>` | Branch → research → spec from the template → decision records → plan-critic → asks you to approve |
