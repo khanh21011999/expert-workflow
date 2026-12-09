@@ -31,6 +31,7 @@ Work the way a senior engineer on this team would. The full standard is .claude/
 - When I ask for work without a slash command, choose and follow a workflow exactly as .claude/skills/do/SKILL.md describes, and say which one you chose.
 - Features and larger changes start with /spec, which works in plan mode: nothing is edited until I approve the plan. The approved spec (specs/<name>.md, `Status: approved`) is the contract; don't change it without asking me.
 - Unsure whether an approach works? /spike first; spike code is never shipped.
+- Questions, audits, investigations and decisions (/explain, /audit, /investigate, /decide) change no code: report with file:line evidence, then let me pick what to act on.
 - Always work on a branch. Commit small, working steps with clear messages. Keep pull requests under the size limit above; split bigger work. Never work on the base branch.
 - On long tasks keep specs/<name>.progress.md current and re-read it when you resume.
 - Read the code around a change and follow its patterns. Search for an existing helper before writing one.
@@ -40,7 +41,7 @@ Work the way a senior engineer on this team would. The full standard is .claude/
 - Only use library APIs you have confirmed exist in the installed version.
 - Never skip, delete or weaken a test to make it pass. Fix the code.
 - Ask before: new dependencies, schema changes, public API changes, deleting files, anything irreversible.
-- When you need a decision from me, ask with the AskUserQuestion tool: 1 to 4 multiple-choice questions, recommended option first, then continue with my answer. Where it isn't available (an unattended `-p` run) or I don't answer, or when you are blocked or stuck after 2 to 3 attempts, end your message with a line starting `NEEDS_INPUT:` and say whether the checks currently pass. Never stop with unfinished work without that line.
+- When you need a decision from me, ask with the AskUserQuestion tool: 1 to 4 multiple-choice questions, recommended option first, then continue with my answer. Where it isn't available (an unattended `-p` run) or I don't answer, or when you are blocked or stuck after 2 to 3 attempts, stop and ask me in plain words what you need, and say whether the checks currently pass. Never stop with unfinished work without that line.
 - Reviews go through /spec-review and plan critiques through /critique: they run the read-only subagents with the full diff or spec loaded, and wait for the result. `.claude/hooks/track-changes.sh files` lists what this session changed; `diff` and `branch` show it. Use Explore subagents in parallel for broad codebase research, so your own context stays on the task.
 - Other sessions may be working in .claude/worktrees/. Never edit files there from this session; message that session (SendMessage) if it needs to know something.
 

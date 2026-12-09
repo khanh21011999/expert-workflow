@@ -65,10 +65,18 @@ MANIFEST=.claude/kit-manifest.txt
 KIT_FILES=$(cd "$KIT" && find .claude/hooks .claude/agents .claude/skills -type f | sed 's#^\./##' | sort)
 
 # ---- kit-owned files: added, or replaced on --upgrade
+# A file at a kit path that the last install didn't put there (no manifest entry) is the team's own,
+# for example their own /test skill: it is kept and reported, never overwritten.
+SKIPPED=()
+PREV_MANIFEST=$(cat "$MANIFEST" 2>/dev/null || true)
+# Installs from before v2.0 have no manifest: on --upgrade their files at kit paths count as the kit's.
+kit_owned() { if [ -n "$PREV_MANIFEST" ]; then grep -qxF "$1" <<< "$PREV_MANIFEST"; else $UPGRADE; fi; }
 while IFS= read -r rel; do
   if [ ! -e "$rel" ]; then
     mkdir -p "$(dirname "$rel")" && cp "$KIT/$rel" "$rel" || die "could not write $rel"; ADDED+=("$rel")
-  elif $UPGRADE && ! cmp -s "$KIT/$rel" "$rel"; then
+  elif cmp -s "$KIT/$rel" "$rel"; then :
+  elif ! kit_owned "$rel"; then SKIPPED+=("$rel")
+  elif $UPGRADE; then
     cp "$KIT/$rel" "$rel" || die "could not write $rel"; UPDATED+=("$rel")
   fi
 done <<< "$KIT_FILES"
@@ -100,7 +108,8 @@ if $UPGRADE; then
 LEGACY
   rmdir scripts .claude/workflows 2>/dev/null || true
 fi
-printf '%s\n' "$KIT_FILES" > "$MANIFEST"
+if [ ${#SKIPPED[@]} -gt 0 ]; then grep -vxF -f <(printf '%s\n' "${SKIPPED[@]}") <<< "$KIT_FILES" > "$MANIFEST"
+else printf '%s\n' "$KIT_FILES" > "$MANIFEST"; fi
 
 # ---- project-owned files: added only when missing
 CI_FILES=".github/workflows/quality.yml"
@@ -157,6 +166,7 @@ echo "Installed the workflow kit into $TARGET"
 [ ${#UPDATED[@]} -gt 0 ] && echo "Updated: ${UPDATED[*]}"
 [ ${#REMOVED[@]} -gt 0 ] && echo "Removed (no longer part of the kit): ${REMOVED[*]}"
 [ ${#MERGED[@]} -gt 0 ] && echo "Merged: ${MERGED[*]}"
+[ ${#SKIPPED[@]} -gt 0 ] && echo "Kept your own files (the kit has a file with the same name; rename yours to use the kit's): ${SKIPPED[*]}"
 [ -f .claude/quality.conf ] && echo "Note: .claude/quality.conf is no longer used. /expert-workflow:init moves its commands into AGENTS.md; then delete it."
 $CLAUDE_CI && [ -f .github/workflows/claude-review.yml ] && echo "Claude on GitHub needs the ANTHROPIC_API_KEY repository secret (Settings > Secrets and variables > Actions), or run /install-github-app in Claude Code."
 echo "Next: restart Claude Code in this project, then run /setup-quality (or let /expert-workflow:init do it)."

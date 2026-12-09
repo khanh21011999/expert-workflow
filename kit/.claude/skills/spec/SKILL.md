@@ -11,7 +11,7 @@ You are only planning. Work in plan mode, so nothing can be edited until I appro
 
 1. Understand the request (S1)
    - Restate the problem and the business outcome in two sentences.
-   - If something essential is ambiguous (who it is for, what "done" means, a constraint you cannot infer), ask now with AskUserQuestion: up to 4 questions in one call, each with concrete options and your recommended one first. Without that tool, end your message with a line starting `NEEDS_INPUT:` and stop.
+   - If something essential is ambiguous (who it is for, what "done" means, a constraint you cannot infer), ask now with AskUserQuestion: up to 4 questions in one call, each with concrete options and your recommended one first. Without that tool, ask in plain words and stop.
 
 2. Research the codebase
    - Fan the research out: start several Explore subagents in one message, each with one question (callers of what will change; existing helpers and the closest similar feature; installed library versions and their APIs; the tests around this area). Then read the key files yourself and verify every claim you will rely on.
@@ -34,7 +34,7 @@ You are only planning. Work in plan mode, so nothing can be edited until I appro
 
 5. Ask for approval
    - Present the full spec with ExitPlanMode, preceded by a summary of at most 10 lines: design, acceptance criteria, PR sequence, risks, open questions. I approve it or tell you what to change; revise and present it again until I approve.
-   - You never approve on my behalf. Without ExitPlanMode, write the spec with `Status: draft` and end with `NEEDS_INPUT:` asking me to approve it.
+   - You never approve on my behalf. Without ExitPlanMode, write the spec with `Status: draft` and stop, asking me to approve it.
 
 6. After approval
    - If you are on the base branch, create one: `git switch -c feat/<short-kebab-name>`.

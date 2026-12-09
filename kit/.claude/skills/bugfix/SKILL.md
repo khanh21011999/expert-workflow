@@ -12,7 +12,7 @@ For a bug whose fix needs a design change (schema, public API, several modules),
 
 2. Reproduce
    - Find the smallest way to reproduce it. Write a failing test that shows the bug. Run it and confirm it fails.
-   - If you cannot reproduce it, end with `NEEDS_INPUT:` and report what you tried and what you need (logs, data, steps).
+   - If you cannot reproduce it, stop and tell me what you tried and what you need (logs, data, steps).
 
 3. Find the root cause
    - Form a hypothesis, test it (logging, a debugger, a narrower test), and repeat. Check git log and blame for when and why the code got this way.
@@ -30,3 +30,4 @@ For a bug whose fix needs a design change (schema, public API, several modules),
 6. Review and report
    - Run the /spec-review skill (Skill tool) with the bug in one line as its focus, for example `/spec-review fix for: checkout total wrong with coupon + gift card`. It loads the whole pull request itself. Fix blocker and major findings; at most 2 review rounds.
    - Report: root cause, the fix, the regression test, verification output, other places with the same problem.
+   - Next step: `/do ship it`.

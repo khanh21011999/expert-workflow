@@ -81,6 +81,12 @@ printf "export const meta = {\n  name: 'deep-review',\n}\n" > .claude/workflows/
 "$REPO/install.sh" "$PWD" --upgrade >/dev/null
 check "upgrade removes the old kit /plan, /ship and /deep-review" "0" "$(ls .claude/skills/plan .claude/skills/ship .claude/workflows 2>/dev/null | wc -l | tr -d ' ')"
 check "upgrade keeps a team's own skill that shares an old name" "1" "$(ls .claude/skills/review/SKILL.md 2>/dev/null | wc -l | tr -d ' ')"
+mkdir -p "$TMP/s" && cd "$TMP/s" && git init -q && mkdir -p .claude/skills/test && printf -- '---\nname: test\ndescription: Our own test skill\n---\n' > .claude/skills/test/SKILL.md
+out=$("$REPO/install.sh" "$PWD" 2>&1); "$REPO/install.sh" --upgrade "$PWD" >/dev/null 2>&1
+check "install and upgrade keep a team's own skill with a kit name" "Our own" "$(grep -o 'Our own' .claude/skills/test/SKILL.md)"
+check "install reports the kept file" "1" "$(grep -c 'Kept your own files.*skills/test/SKILL.md' <<< "$out")"
+check "a kept file is not in the kit manifest" "0" "$(grep -c 'skills/test/SKILL.md' .claude/kit-manifest.txt)"
+check "the kit's other new skills are installed" "1" "$(ls .claude/skills/audit/SKILL.md | wc -l | tr -d ' ')"
 mkdir -p "$TMP/u" && cd "$TMP/u" && git init -q && mkdir .claude && echo '{bad' > .claude/settings.json
 check "invalid settings stop the install before any change" "1 1" "$("$REPO/install.sh" "$PWD" >/dev/null 2>&1; echo "$? $(find . -path ./.git -prune -o -type f -print | wc -l | tr -d ' ')")"
 

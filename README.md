@@ -20,19 +20,20 @@ Once a project is set up, Claude:
 
 1. [Quick start](#quick-start)
 2. [The anti-slop flow](#the-anti-slop-flow)
-3. [The workflow, step by step](#the-workflow-step-by-step)
-4. [Commands](#commands)
-5. [What keeps the quality up](#what-keeps-the-quality-up)
-6. [The session tracker](#the-session-tracker)
-7. [Agents](#agents)
-8. [Claude Code features the kit uses](#claude-code-features-the-kit-uses)
-9. [Background sessions and parallel work](#background-sessions-and-parallel-work)
-10. [The engineering standard (S1–S32)](#the-engineering-standard-s1s32)
-11. [What init installs](#what-init-installs)
-12. [Upgrading](#upgrading)
-13. [Troubleshooting](#troubleshooting)
-14. [Known limits](#known-limits)
-15. [Developing this plugin](#developing-this-plugin)
+3. [Workflows and their pipelines](#workflows-and-their-pipelines)
+4. [The workflow, step by step](#the-workflow-step-by-step)
+5. [Commands](#commands)
+6. [What keeps the quality up](#what-keeps-the-quality-up)
+7. [The session tracker](#the-session-tracker)
+8. [Agents](#agents)
+9. [Claude Code features the kit uses](#claude-code-features-the-kit-uses)
+10. [Background sessions and parallel work](#background-sessions-and-parallel-work)
+11. [The engineering standard (S1–S32)](#the-engineering-standard-s1s32)
+12. [What init installs](#what-init-installs)
+13. [Upgrading](#upgrading)
+14. [Troubleshooting](#troubleshooting)
+15. [Known limits](#known-limits)
+16. [Developing this plugin](#developing-this-plugin)
 
 ---
 
@@ -83,7 +84,7 @@ Then restart Claude Code so the session tracker and the finish check load.
 /do <what you want, in plain words>
 ```
 
-`/do` picks the workflow (spec, feature, bugfix, refactor, spike, spec-review, ship, release or learn), says which and why, and follows it. Type `/do` on its own to see where things stand and exactly what to type next. A plain request with no command is routed the same way.
+`/do` picks one of 19 workflows, says which and why, and follows that workflow's own pipeline. Every request gets one: a question goes to `/explain`, "find what to clean up" to `/audit`, "why is it slow" to `/investigate`, a feature to `/spec`, and so on (see [Workflows and their pipelines](#workflows-and-their-pipelines)). When two fit, it asks you which. Type `/do` on its own to see where things stand and exactly what to type next. A plain request with no command is routed the same way.
 
 A feature, start to finish:
 
@@ -106,6 +107,10 @@ flowchart TD
     B -->|bug| F["/bugfix<br/>failing test first, smallest fix"]
     B -->|cleanup| R["/refactor<br/>characterization tests, small steps"]
     B -->|uncertain| S["/spike<br/>throwaway, never merged"]
+    B -->|"faster, upgrade, tests, docs/CI"| O["/optimize, /migrate,<br/>/test, /chore"]
+    B -->|production down| H["/hotfix<br/>stop the damage, smallest fix"]
+    B -->|"question, audit, why, A or B"| U["/explain, /audit,<br/>/investigate, /decide<br/>read-only, evidence at file:line"]
+    U -->|you pick what to act on| B
     S --> P
     P --> C["/critique<br/>plan-critic subagent attacks the draft"]
     C --> AP{"You approve the plan<br/>(plan mode approval)"}
@@ -114,6 +119,8 @@ flowchart TD
     W --> I["/feature<br/>acceptance tests first,<br/>small commits, progress notes"]
     F --> K
     R --> K
+    O --> K
+    H --> K
     I --> K["Run the Checks from AGENTS.md"]
     K -->|fail| I
     K -->|pass| RV["/spec-review<br/>reviewer subagent, whole PR"]
@@ -143,9 +150,56 @@ flowchart LR
     PR2 -->|writes outside the project| BL4[Blocked by the sandbox]
     D --> FC{"Finish check<br/>(agent hook, reads the transcript)"}
     FC -->|checks not actually run or failing,<br/>weakened tests, placeholders,<br/>spec approved without you| BACK[Back to work, with the reason]
-    FC -->|question or NEEDS_INPUT| OK1[Stops and asks you]
+    FC -->|a question to you, or blocked| OK1[Stops and asks you]
     FC -->|evidence shown| OK2[Done]
 ```
+
+---
+
+## Workflows and their pipelines
+
+Every request maps to one workflow, and each workflow runs its own pipeline. `/do` picks it; you can also type the command yourself. **You** marks where you decide; → marks the hand-off to the next workflow.
+
+**Understand** — read-only: these never edit code, and end by naming the workflow that would act on what they found.
+
+| Workflow | For | Pipeline |
+| --- | --- | --- |
+| `/explain` | How does X work, where is Y, why Z | Clarify the question → parallel Explore subagents → verify every claim in the code → answer with file:line → next step |
+| `/audit` | Find what to clean up, speed up, test or secure | Scope, focus and whether to include uncommitted work (**you**) → one subagent per focus in parallel → verify each finding → rank by impact and effort → report in `docs/audits/` → **you** pick findings → `/refactor`, `/optimize`, `/bugfix`, `/test` or `/spec` |
+| `/investigate` | Something is wrong and the cause is unknown | Symptom and scope → reproduce → hypotheses → evidence (logs, profiles, git history, bisect) → one root cause that explains everything → note in `docs/investigations/` → `/bugfix`, `/optimize`, `/hotfix` or `/spec` |
+| `/decide` | A or B, which approach | Question and constraints (**you**) → research the options and current docs → 2–3 options with trade-offs → `/critique` → recommendation → **you** choose → ADR in `docs/adr/` → `/spec` |
+| `/spec-review`, `/critique` | Review a PR or a plan | Load the spec and the whole PR (or the draft) → read-only subagent → findings by severity → fixed in the calling workflow |
+
+**Change** — on a branch, checked with your tools, reviewed by someone who didn't write it.
+
+| Workflow | For | Pipeline |
+| --- | --- | --- |
+| `/spec` → `/feature` | New features, schema, public API, several modules | Plan mode → questions (**you**) → parallel research → draft spec → `/critique` → **you** approve → acceptance tests first → tasks with checkpoint commits → checks → `/spec-review` (up to 3 rounds) → ship |
+| `/breakdown` | A big initiative that is several specs | Goals and constraints (**you**) → map the system → thin vertical slices → order by dependency and risk → `/critique` → **you** approve → plan in `docs/plans/` (and issues if you want) → first `/spike` or `/spec` |
+| `/bugfix` | A bug with a known or findable cause | Branch → failing test that reproduces it → root cause → smallest fix → checks → `/spec-review` → ship |
+| `/hotfix` | Production is broken now | Assess impact and recent changes → stop the damage: roll back or flag off (**you**) → smallest fix branched from what's deployed → fast review → release (**you**) → back-merge → blameless postmortem |
+| `/refactor` | Simpler code, same behavior | Goal and steps → **you** approve → characterization tests → small steps with checks after each → `/spec-review` → ship |
+| `/optimize` | Faster, smaller, cheaper | Target and budget (**you**) → baseline numbers → profile the hotspot → one change → measure again → keep or revert → regression benchmark → `/spec-review` → ship with a before/after table |
+| `/migrate` | Upgrade a dependency, framework or runtime | Target version → changelogs and breaking changes that hit this code → steps (**you** approve) → one step at a time with checks green → rollback note → `/spec-review` → ship (a PR per step if large) |
+| `/test` | Add or improve tests | Coverage baseline → behaviors and risky paths ranked by risk → behavior tests → prove each can fail → coverage after → `/spec-review` → ship; bugs found → `/bugfix` |
+| `/chore` | Docs, config, CI, tooling, scripts | Branch → change → only the checks that apply → review if config or CI → ship |
+| `/spike` | A question only an experiment answers | Question and time box → `spike/` branch → prototype → measure → write-up in `docs/spikes/` → **you** decide → `/spec` or drop |
+
+**Deliver**
+
+| Workflow | Pipeline |
+| --- | --- |
+| Ship it (`/do ship it`) | Full checks → PR size → docs updated? → **you** confirm the push → built-in `/ship` opens and watches the PR |
+| `/address-review` | Fetch every comment and CI result → fix or explain each → checks → **you** approve the replies → push |
+| `/release` | Pre-release checks → **you** confirm the deploy → deploy → verify in production → roll back (**you**) if unhealthy |
+| `/learn` | The correction → the right place for it → one rule → **you** confirm |
+
+How `/do` chooses:
+- There is no "no workflow". A pure question is `/explain`; an unclear request gets a multiple-choice question, not a guess.
+- A bug with an unknown cause starts with `/investigate`; one in production now is `/hotfix`; one whose fix needs a design change is `/spec`.
+- More than one small PR of work is `/spec`; several specs is `/breakdown`.
+- When two workflows fit and the choice matters, it asks you, with its recommendation first.
+- If you have uncommitted changes, it asks whether they belong to this request before starting a branch or a review.
 
 ---
 
@@ -182,6 +236,16 @@ You only need `/do`. The others are there when you want to pick the workflow you
 | `/bugfix <symptom>` | Branch → failing test that reproduces it → root cause → smallest fix → review |
 | `/refactor <goal>` | Characterization tests → your approval of the steps → small behavior-preserving commits → review |
 | `/spike <question>` | Time-boxed throwaway prototype on a `spike/` branch; the write-up in `docs/spikes/` is what's kept |
+| `/explain <question>` | Read-only answer about the code, every claim with file:line |
+| `/audit <area and focus>` | Read-only audit by parallel subagents, findings verified and ranked, report in `docs/audits/`; you pick what to fix |
+| `/investigate <symptom>` | Reproduce → hypotheses → evidence → root cause; hands off the fix |
+| `/decide <question>` | 2–3 options with trade-offs, critiqued; your choice recorded as an ADR |
+| `/breakdown <initiative>` | Splits big work into ordered, shippable slices; plan in `docs/plans/` |
+| `/hotfix <incident>` | Stop the damage first, smallest fix from what's deployed, release with you, postmortem |
+| `/optimize <target>` | Baseline → profile → one change at a time, measured → keep only what the numbers support |
+| `/migrate <to what>` | Breaking changes first, then small steps with checks green after each |
+| `/test <area>` | Behavior tests for risky untested paths, each proven able to fail; coverage before and after |
+| `/chore <change>` | Docs, config, CI or tooling on a branch, with the checks that apply |
 | `/spec-review [focus]` | The reviewer subagent on the whole pull request against your spec and the standard, with both loaded automatically; waits for the findings. `/spec-review security` reviews S14 and S16 only |
 | `/critique [spec]` | The plan-critic subagent on a draft or the active spec; waits for the verdict |
 | `/address-review` | Answers every PR comment: fixes it or explains why not; asks before sending replies |
@@ -213,6 +277,12 @@ Reproduce: cart of 2 items, coupon SAVE10, gift card 5.00. Expected 13.00, got 8
 
 /do Split src/billing/invoice.ts (900 lines) into calculation, formatting and persistence, no behavior change.
 
+/do Audit the backend for dead code and slow queries.
+
+/do Why does the nightly export sometimes take 3 hours?
+
+/do How does a webhook get from the API to the worker?
+
 /learn You added a new date helper instead of using src/lib/dates.ts. Always reuse it.
 ```
 
@@ -220,7 +290,7 @@ Tips:
 - **One task per session.** `/clear` between unrelated tasks.
 - **Ask for evidence, not adjectives:** the commands it ran and their output.
 - **Stop drift early.** `Esc` the moment Claude drifts; `/rewind` rolls back code and conversation.
-- **When Claude needs you,** it asks with multiple-choice questions. In unattended runs it ends with a line starting `NEEDS_INPUT:` instead.
+- **When Claude needs you,** it asks with multiple-choice questions. Where that isn't possible (an unattended run), it asks in plain words what it needs and stops.
 
 ---
 
@@ -234,7 +304,7 @@ No single layer is enough; together they cover each other's gaps.
 | **Approved plans** | `/spec` runs in plan mode, where edits aren't possible; you approve the plan before the spec exists | Plan mode |
 | **Your project's tools** | Typecheck, linter with anti-slop rules (no debug output, no TODOs, no skipped tests, no blanket suppressions, complexity limits), tests with changed-line coverage, secrets scan, dependency audit, architecture rules | Your toolchain, set up and verified by `/setup-quality` |
 | **Independent review** | Read-only reviewers who didn't write the code: `/critique` and `/spec-review` against your spec and standard; Claude Code's `/code-review`, `/simplify` and `/security-review`; the Claude PR review in CI | Subagents, built-in commands, GitHub Actions |
-| **The finish check** | When Claude says it's done, an agent reads the session transcript: the checks must actually have run after the last edit and passed, no test weakened, no placeholders, and any spec marked approved must follow your approval. Otherwise Claude goes back to work with the reason. Questions, `NEEDS_INPUT:` and plain answers pass at once without reading anything. When unsure it lets Claude stop, so it can't trap it in a loop | An agent-based Stop hook (experimental Claude Code feature; no script) |
+| **The finish check** | When Claude says it's done, an agent reads the session transcript: the checks must actually have run after the last edit and passed, no test weakened, no placeholders, and any spec marked approved must follow your approval. Otherwise Claude goes back to work with the reason. Questions to you, "I'm blocked, I need…" and plain answers pass at once without reading anything. When unsure it lets Claude stop, so it can't trap it in a loop | An agent-based Stop hook (experimental Claude Code feature; no script) |
 | **Permissions** | Secrets can't be read or edited; Claude can't edit its own settings, skills or agents; force pushes and `--no-verify` are denied; pushes, resets, `rm -rf`, publishing and deploys ask you | `.claude/settings.json` |
 | **Sandbox** (optional) | Shell commands can't write outside the project or into Claude Code's settings, enforced by the operating system | Claude Code's sandbox |
 | **CI and branch protection** | The same Full checks on every PR; merges need a green run and your approval | GitHub |
@@ -366,7 +436,7 @@ Plus the ISO/IEC 25010 quality attributes and an expert mindset. Design and simp
 claude plugin update expert-workflow@anti-slop
 ```
 
-Then run `/expert-workflow:init` in each project. It replaces only the kit's own files and keeps everything your team changed.
+Then run `/expert-workflow:init` in each project. It replaces only the kit's own files and keeps everything your team changed. If your project already has a skill with the same name as a new kit workflow (your own `/test`, say), yours is kept and the installer lists it; rename yours to use the kit's.
 
 **From version 1** (the one with guard scripts), the upgrade also:
 - removes the old scripts (`scripts/*.sh`, the guard hooks and `lib.sh`) and their hook entries and permission rules from `settings.json`;
@@ -385,7 +455,7 @@ Without the plugin, from a clone of this repository: `./install.sh /path/to/proj
 | --- | --- |
 | The tracker or finish check doesn't run | Install `jq`; accept the workspace trust dialog; restart Claude Code; check `/hooks` |
 | "No session snapshot yet" | The tracker starts with a session: restart Claude Code in the project |
-| The finish check keeps sending Claude back | Read its reason. Usually the checks weren't run or failed; if the work is truly blocked, Claude should end with `NEEDS_INPUT:` |
+| The finish check keeps sending Claude back | Read its reason. Usually the checks weren't run or failed; if the work is truly blocked, Claude should stop and say plainly what it needs from you |
 | The finish check let something through | It's a model's judgement, not a gate: `/spec-review`, CI and branch protection are the hard stops |
 | The finish check makes every reply slower | It answers plain replies and questions at once, without reading the transcript; only "done" claims are verified, which takes a little longer. If the team decides it isn't worth it, remove the `Stop` entry from `.claude/settings.json` |
 | Claude's GitHub review fails | Add the `ANTHROPIC_API_KEY` repository secret (Settings → Secrets and variables → Actions), or run `/install-github-app` in Claude Code |

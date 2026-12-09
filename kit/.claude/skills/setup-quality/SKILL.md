@@ -29,7 +29,7 @@ Goal: the project's own tools check quality (its typechecker, linter, tests, cov
    - Mutation testing, if the ecosystem has a standard tool, for CI's weekly run.
    The files in examples/ show starting points for common stacks (ESLint, Ruff, golangci-lint, dependency-cruiser, import-linter) and examples/stacks.md lists typical commands. Adapt them; don't copy blindly. For other languages, use that ecosystem's standard tools for the same checks.
 
-   Show the proposal as one table: command or rule → tool → new dependency? Then ask for approval with AskUserQuestion (apply all / apply without new dependencies / let me change some), or end with `NEEDS_INPUT:` and wait where that tool isn't available.
+   Show the proposal as one table: command or rule → tool → new dependency? Then ask for approval with AskUserQuestion (apply all / apply without new dependencies / let me change some), or ask in plain words and wait where that tool isn't available.
 
 4. Apply (after approval)
    - Install the approved dev dependencies with the package manager.

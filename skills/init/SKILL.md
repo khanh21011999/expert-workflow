@@ -6,7 +6,7 @@ disable-model-invocation: true
 ---
 Set up the expert workflow in this project. Extra instructions: $ARGUMENTS
 
-The installer and the kit ship with this plugin: `${CLAUDE_PLUGIN_ROOT}/install.sh` and `${CLAUDE_PLUGIN_ROOT}/kit/`. Ask questions with AskUserQuestion (recommended option first); fall back to ending with `NEEDS_INPUT:` only where that tool isn't available.
+The installer and the kit ship with this plugin: `${CLAUDE_PLUGIN_ROOT}/install.sh` and `${CLAUDE_PLUGIN_ROOT}/kit/`. Ask questions with AskUserQuestion (recommended option first); where that tool isn't available, ask in plain words.
 
 1. Check the starting point
    - Confirm this is a git repository. If not, ask whether to run `git init`.
@@ -39,6 +39,6 @@ The installer and the kit ship with this plugin: `${CLAUDE_PLUGIN_ROOT}/install.
 6. Hand over
    - Summarize what is set up, what is skipped and why, and follow-up work (rules that existing code violates).
    - Tell me to restart Claude Code so the session tracker and the finish check load.
-   - Tell me the one command to remember from now on: `/do <what I want>` picks the right workflow, and `/do` alone shows where things stand and what to type next.
+   - Tell me the one command to remember from now on: `/do <what I want>` picks the right workflow, and `/do` alone shows where things stand and what to type next Every request gets a workflow with its own pipeline: questions, audits, investigations and decisions are read-only (`/explain`, `/audit`, `/investigate`, `/decide`); changes go through `/spec`, `/bugfix`, `/hotfix`, `/refactor`, `/optimize`, `/migrate`, `/test`, `/chore`, `/spike` or `/breakdown`.
    - Mention the other features: `/spec` (plan mode, then the spec), `/spec-review` and `/critique` (subagent reviews against the spec and standard that wait for the result), Claude Code's built-in `/ship`, `/code-review max` or `ultra` for large or risky pull requests, `/simplify` and `/security-review`, background sessions (`/do … in the background`, watched with `claude agents`), and `/goal` for letting an approved spec run to completion.
    - Suggest opening a PR for the setup branch so the team reviews it, and protecting the base branch on GitHub (pull requests required, the "Quality" check green, one approval, no force pushes): that, not a script, is what keeps unreviewed code out of it.

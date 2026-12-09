@@ -14,7 +14,7 @@ Address the review on the current pull request. Extra instructions: $ARGUMENTS
 2. Triage each comment
    - Make a table: comment → agree / disagree / question → planned action.
    - Agree: fix it. Disagree: prepare a short, respectful reason with evidence. Question: answer it. Unclear: ask the reviewer rather than guessing.
-   - If a comment asks for a change outside the approved spec, stop and ask me with AskUserQuestion (decline with an explanation / follow up in a new spec / change the spec), or `NEEDS_INPUT:` where that tool isn't available.
+   - If a comment asks for a change outside the approved spec, stop and ask me with AskUserQuestion (decline with an explanation / follow up in a new spec / change the spec), or ask in plain words where that tool isn't available.
 
 3. Fix
    - One commit per logical fix, message referencing the comment.
