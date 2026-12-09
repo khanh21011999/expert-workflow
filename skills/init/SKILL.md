@@ -23,7 +23,7 @@ The installer and the kit ship with this plugin: `${CLAUDE_PLUGIN_ROOT}/install.
    - On an upgrade:
      - If `.claude/quality.conf` exists, move its commands into the Commands section of AGENTS.md (Checks, Full checks, Format, Base branch), then delete it.
      - The installer keeps the project's "How to work here" section, so compare it with `${CLAUDE_PLUGIN_ROOT}/kit/AGENTS.md`, list the kit's lines that are missing and the lines that mention the old scripts (approve-spec, quality-gate, run-checks, hooks that block), and offer to update them.
-   - If the project has a `CLAUDE.md` of its own with project facts, offer to move them into `AGENTS.md` so every agent reads one file, leaving `CLAUDE.md` with only the `@AGENTS.md` line (it keeps older Claude Code versions working).
+   - If the project has a `CLAUDE.md` of its own with project facts, offer to move them into `AGENTS.md` and delete `CLAUDE.md`, so every agent reads the one file (Claude Code then reads `AGENTS.md` by itself).
    - Edits to `AGENTS.md`, `CLAUDE.md` and CI workflows ask for my approval.
 
 3. Set up the quality tools

@@ -56,7 +56,7 @@ claude plugin install expert-workflow@anti-slop
 
 If adding the marketplace fails on authentication (a private repository), run `export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` and try again.
 
-**Requirements:** Claude Code v2.1.277 or later (it reads `AGENTS.md`), git 2.23 or later, bash and `jq`, on macOS, Linux or WSL2.
+**Requirements:** git 2.23 or later, bash and `jq`, on macOS, Linux or WSL2.
 
 ### 2. Set up a project (once per project)
 
@@ -390,7 +390,7 @@ Without the plugin, from a clone of this repository: `./install.sh /path/to/proj
 | A question from Claude never closes | Questions wait for your answer. Set `askUserQuestionTimeout` (for example `5m`) in `/config` to let Claude carry on |
 | Too many permission prompts | Run `/fewer-permission-prompts`, or allow your test commands in `.claude/settings.local.json` |
 | The sandbox blocks a command that needs the network | Approve it when asked, or adjust the sandbox settings with `/sandbox` |
-| Claude doesn't seem to know the project's instructions | Claude Code reads `AGENTS.md` by itself from v2.1.277, and only when there's no `CLAUDE.md`. Update Claude Code, or make sure `CLAUDE.md` contains the line `@AGENTS.md` (the installer adds it) |
+| Claude doesn't seem to know the project's instructions | Claude Code reads `AGENTS.md` when the project has no `CLAUDE.md`. If there is one, move its content into `AGENTS.md` and delete it, or keep the `@AGENTS.md` line the installer added to it |
 | Claude ignores a rule | Check `/context`; shorten `AGENTS.md`; turn a no-exceptions rule into a permission rule or a linter rule |
 | Marketplace add fails on a private repo | `export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` and make sure your git login can read the repo |
 
