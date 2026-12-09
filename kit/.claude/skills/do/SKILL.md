@@ -11,12 +11,12 @@ You pick the workflow for this request and follow it exactly. The user remembers
 ## Where things stand (collected when this command ran)
 
 ```!
-. .claude/hooks/lib.sh 2>/dev/null && kit_init "$PWD" 2>/dev/null
 echo "Branch: $(git branch --show-current 2>/dev/null || echo detached)"
-s=$(cat .claude/.state/active-spec 2>/dev/null); if [ -n "$s" ]; then echo "Active spec: $s ($(spec_status "$s" 2>/dev/null))"; else echo "Active spec: none"; fi
-grep -E '^(SETUP_VERIFIED|BASE_BRANCH|PROTECTED_BRANCHES)=' .claude/quality.conf 2>/dev/null
-grep -q '^CHECK_COMMANDS=""' .claude/quality.conf 2>/dev/null && echo "CHECK_COMMANDS: not configured"
+echo "Base branch: $(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo 'unknown (see CLAUDE.md)')"
+s=$(cat .claude/.state/active-spec 2>/dev/null); if [ -n "$s" ] && [ -f "$s" ]; then echo "Active spec: $s ($(grep -m1 -i '^Status:' "$s"))"; else echo "Active spec: none"; fi
+grep -q '<FILL: command' CLAUDE.md 2>/dev/null && echo "Setup: the Commands in CLAUDE.md are not filled in yet"
 grep -c '<FILL' CLAUDE.md 2>/dev/null | sed 's/^/Unfilled CLAUDE.md lines: /'
+echo "Changed this session: $(.claude/hooks/track-changes.sh files 2>/dev/null | wc -l | tr -d ' ') files"
 echo "Uncommitted files: $(git status --short 2>/dev/null | wc -l | tr -d ' ')"
 git log --oneline -5 2>/dev/null
 gh pr view --json number,state,reviewDecision,url 2>/dev/null || echo "Pull request: none found (or gh unavailable)"
@@ -25,10 +25,10 @@ gh pr view --json number,state,reviewDecision,url 2>/dev/null || echo "Pull requ
 ## If the request is empty: say where things stand and what to type next
 
 Reply in at most six lines: where things stand, then the exact next thing to type. Pick the first that applies:
-1. Setup not verified, or checks not configured → `/setup-quality`
-2. On a protected branch with nothing in progress → `/do <describe what you want>`, with two short examples
-3. Draft spec → "Read <spec>, then approve it in your own terminal: `scripts/approve-spec.sh <spec>`"
-4. Approved spec, work not finished → `/do build it` (or, to let it run on its own here: `/goal every acceptance criterion in <spec> has a passing test and scripts/quality-gate.sh passes`)
+1. The Commands in CLAUDE.md aren't filled in → `/setup-quality`
+2. On the base branch with nothing in progress → `/do <describe what you want>`, with two short examples
+3. Draft spec → "Run `/plan` again to finish and approve it"
+4. Approved spec, work not finished → `/do build it` (or, to let it run on its own here: `/goal every acceptance criterion in <spec> has a passing test and the Full checks pass`)
 5. Work on a branch, no pull request → `/do ship it`
 6. Open pull request with review comments → `/do fix the review comments`
 7. Otherwise → `/do <describe what you want>`, with two short examples
@@ -59,7 +59,7 @@ Rules for choosing:
 - A bug whose fix needs a design change (schema, public API, several modules) is plan, not bugfix.
 - Small and clearly scoped (one function, a typo, a config value) can be bugfix or refactor; anything you can't finish in about one small pull request is plan.
 - Never choose release unless the user asked to deploy, release or roll back.
-- If the active spec is a draft, only plan (to keep working on that spec), spike, review, critique, a question or learn may run. For anything else, ask with AskUserQuestion: approve the draft first / drop it / run this in a background session instead.
+- If the active spec is a draft, only plan (to finish that spec), spike, review, critique, a question or learn may run. For anything else, ask with AskUserQuestion: finish the plan first / drop it / run this in a background session instead.
 - If two rows fit and the choice changes what gets built, ask with AskUserQuestion: one question, the two workflows as options with a one-line consequence each, your recommendation first. Without that tool, end with `NEEDS_INPUT:` naming both.
 
 ## Run in the background, if asked
@@ -67,8 +67,8 @@ Rules for choosing:
 When the request says "in the background", "in parallel" or "while I keep working", or the user picks that option:
 - bugfix, refactor, spike or plan: ask with AskUserQuestion to confirm (a separate session uses its own tokens). Then start it in its own worktree, branched from the base branch, and tell the user its name:
   `claude --bg --worktree <short-kebab-name> --name <short-kebab-name> "/<workflow> <the request>"`
-  The kit must be committed on the base branch for the new session's guardrails to load; if it isn't (`git ls-files .claude/hooks/lib.sh` on the base branch prints nothing), say so and run the work here instead. Then subscribe to its idle notice (SendMessage with `notify_when_idle`) so you can tell the user when it finishes. They can watch and answer it with `claude agents`, or `claude attach <name>`.
-- feature (an approved spec on this branch): a new worktree would not have this branch's work. Tell the user to send this session to the background with `/bg build it`, or run `scripts/claude-loop.sh <spec>` in a terminal.
+  The kit must be committed on the base branch for the new session to have the commands and rules; if it isn't (`git ls-files .claude/skills/do/SKILL.md` prints nothing), say so and run the work here instead. Then subscribe to its idle notice (SendMessage with `notify_when_idle`) so you can tell the user when it finishes. They can watch and answer it with `claude agents`, or `claude attach <name>`.
+- feature (an approved spec on this branch): a new worktree would not have this branch's work. Tell the user to send this session to the background with `/bg build it`, or to run it unattended from a terminal: `claude -p "/goal every acceptance criterion in <spec> has a passing test and the Full checks pass"`.
 
 ## Then follow it
 

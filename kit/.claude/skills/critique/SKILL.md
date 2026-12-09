@@ -1,12 +1,16 @@
 ---
 name: critique
-description: Attack the active draft spec with the read-only plan-critic subagent, with the spec loaded automatically. Use at the end of /plan, before asking for approval, and again after big spec changes.
-argument-hint: "[specs/<name>.md, if not the active spec]"
+description: Attack a spec with the read-only plan-critic subagent before it is approved. Pass the draft as the argument (as /plan does), or a spec path; with no argument it critiques the active spec. Use before asking for plan approval, and after big spec changes.
+argument-hint: "[the draft spec, or specs/<name>.md]"
 context: fork
 agent: plan-critic
 background: false
 ---
-Critique the spec below against this codebase. If a different spec path was given here, read that file and critique it instead: $ARGUMENTS
+Critique a spec against this codebase. The spec to critique, when one is given here (usually a draft from /plan that isn't saved yet), or a path to read:
+
+$ARGUMENTS
+
+If nothing is given above, critique the active spec below.
 
 ## The active spec
 

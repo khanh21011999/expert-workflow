@@ -4,13 +4,13 @@ on:
   pull_request:
 
 jobs:
-  selftest:
+  tests:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -23,32 +23,17 @@ jobs:
           command -v jq || brew install jq
 
       - name: Tool versions
-        run: bash --version | head -1; git --version; jq --version; perl -v | sed -n 2p
+        run: bash --version | head -1; git --version; jq --version
 
-      - name: Guardrail self-test
-        run: kit/scripts/selftest.sh
-
-      - name: Installer smoke test
-        run: |
-          set -e
-          P="$RUNNER_TEMP/sample"
-          mkdir -p "$P" && cd "$P"
-          git init -q -b main && git config user.email ci@example.com && git config user.name CI
-          echo '{"name":"sample","scripts":{"test":"node -e 0"},"devDependencies":{"typescript":"5"}}' > package.json
-          git add -A && git commit -qm init
-          "$GITHUB_WORKSPACE/install.sh" "$P"
-          bash -n .claude/quality.conf
-          grep -q '^CHECK_COMMANDS=' .claude/quality.conf
-          git add -A && git commit -qm kit
-          "$GITHUB_WORKSPACE/install.sh" "$P" --no-selftest
-          test -z "$(git status --porcelain -- .claude/quality.conf CLAUDE.md)" || { git status; exit 1; }
+      - name: Session tracker, status line and installer
+        run: tests/run.sh
 
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck -x -S warning install.sh kit/.claude/hooks/*.sh kit/scripts/*.sh
+        run: shellcheck -S warning install.sh tests/run.sh kit/.claude/hooks/*.sh
       - name: JSON and YAML are valid
         run: |
           for f in .claude-plugin/*.json kit/.claude/settings.json; do jq empty "$f"; done

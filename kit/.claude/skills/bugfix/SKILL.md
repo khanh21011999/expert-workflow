@@ -8,7 +8,7 @@ Fix this bug: $ARGUMENTS
 
 For a bug whose fix needs a design change (schema, public API, several modules), stop and suggest /plan instead.
 
-1. Branch: if you are on a protected branch, `git switch -c fix/<short-kebab-name>`.
+1. Branch: if you are on the base branch, `git switch -c fix/<short-kebab-name>`.
 
 2. Reproduce
    - Find the smallest way to reproduce it. Write a failing test that shows the bug. Run it and confirm it fails.
@@ -25,7 +25,7 @@ For a bug whose fix needs a design change (schema, public API, several modules),
    - Commit: the regression test and fix together, message explaining the root cause.
 
 5. Verify
-   - The regression test passes. Typecheck, lint, the full test suite and `scripts/quality-gate.sh` pass.
+   - The regression test passes, and the Checks command from CLAUDE.md passes. Keep the output for the report.
 
 6. Review and report
    - Run the /review skill (Skill tool) with the bug in one line as its focus, for example `/review fix for: checkout total wrong with coupon + gift card`. It loads the whole pull request itself. Fix blocker and major findings; at most 2 review rounds.

@@ -10,7 +10,7 @@ A spike buys knowledge, not code. Its code is thrown away.
 
 1. Frame it
    - State the one question to answer, what "answered" looks like, and the time box (default: 30 tool calls).
-   - Create a throwaway branch: `git switch -c spike/<short-kebab-name>`. On a spike/ branch the slop and test checks are relaxed.
+   - Create a throwaway branch: `git switch -c spike/<short-kebab-name>`. Spike code is never merged, so the usual quality bar doesn't apply to it; the write-up is what counts.
 
 2. Prototype
    - Write the least code that answers the question: call the library, measure the query, try the integration.

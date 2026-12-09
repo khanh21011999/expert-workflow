@@ -1,4 +1,4 @@
-name: Quality gate
+name: Quality
 on:
   pull_request:
   workflow_dispatch:
@@ -10,32 +10,30 @@ on:
   schedule:
     - cron: "0 3 * * 1"   # weekly mutation run
 
+# /setup-quality fills the steps marked SETUP for this project's stack: the toolchain, the dependency
+# install, and the Full checks command from CLAUDE.md, so CI checks exactly what Claude checks locally.
 jobs:
-  gate:
+  checks:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # the gate compares against the base branch
+          fetch-depth: 0   # changed-line coverage compares against the base branch
 
-      # ---- SETUP: filled by /setup-quality for this project's stack ----
-      # Toolchain, dependency install, and the tools quality.conf calls (gitleaks, diff-cover, ...).
-      # Example (TypeScript + pnpm):
+      # ---- SETUP: toolchain and dependencies. Example (TypeScript + pnpm):
       #   - uses: pnpm/action-setup@v4
       #   - uses: actions/setup-node@v4
       #     with: { node-version: 22, cache: pnpm }
       #   - run: pnpm install --frozen-lockfile
-      #   - run: pipx install diff-cover
-      - name: Install gitleaks
-        run: |
-          tag=$(curl -s https://api.github.com/repos/gitleaks/gitleaks/releases/latest | jq -r .tag_name)
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/${tag}/gitleaks_${tag#v}_linux_x64.tar.gz" | tar -xz -C /usr/local/bin gitleaks
       # ---- END SETUP ----
 
-      - name: Quality gate (full)
-        run: scripts/quality-gate.sh --full
+      - name: Full checks
+        # SETUP: replace with the Full checks command from CLAUDE.md.
+        run: |
+          echo "Not set up yet: run /setup-quality, which puts the Full checks command from CLAUDE.md here." >&2
+          exit 1
 
   mutation:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mutation)
@@ -43,9 +41,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      # ---- SETUP: same toolchain and dependency steps as the gate job ----
+      # ---- SETUP: the same toolchain and dependency steps as the checks job ----
       - name: Mutation testing
-        run: |
-          . .claude/quality.conf
-          if [ -z "$MUTATION_COMMAND" ]; then echo "MUTATION_COMMAND not configured"; exit 0; fi
-          bash -c "$MUTATION_COMMAND"
+        # SETUP: replace with the project's mutation command, or delete this job.
+        run: echo "Mutation testing is not set up for this project."

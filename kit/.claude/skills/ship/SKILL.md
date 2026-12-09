@@ -8,13 +8,13 @@ Ship the current work. Extra instructions: $ARGUMENTS
 
 1. Check the state
    - Run git status, git log against the base branch, and the full diff. If the work is unfinished, stop and say so.
-   - You must be on a feature branch, never a protected branch.
+   - You must be on a feature branch, never the base branch.
    - Confirm no secrets, .env files, build output, .claude/.state, progress notes or unrelated files are included.
 
 2. Final checks
-   - Typecheck, lint, the full test suite, then `scripts/quality-gate.sh --full`. If anything fails, stop and report it.
+   - Run the Full checks command from CLAUDE.md. If anything fails, stop and report it.
    - If no /review has run since the last code change, run the /review skill now and fix blockers and majors first.
-   - PR size: if the change exceeds the limit in .claude/quality.conf, stop and propose how to split it into smaller PRs (S25.4).
+   - PR size: `.claude/hooks/track-changes.sh size` prints the changed lines (lock files not counted). Over the limit in CLAUDE.md: stop and propose how to split it into smaller PRs (S25.4).
    - Docs: README, API docs, CHANGELOG and decision records updated where behavior changed (S26). Move proposed decision records to "accepted" only if I approved the spec that proposed them.
 
 3. Commits

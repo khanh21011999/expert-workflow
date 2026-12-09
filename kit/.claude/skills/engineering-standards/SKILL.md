@@ -65,6 +65,8 @@ Apply judgment. A rule that clearly doesn't fit the situation can be broken, but
 3. No circular dependencies.
 4. Stateless services where possible; scalability and extensibility considered, not speculated.
 5. Architecture decisions recorded (ADRs).
+6. Model the domain: one shared vocabulary with the domain experts, used in code (ubiquitous language); bounded contexts with explicit translation between them; entities, value objects and aggregates that protect their invariants.
+7. Workflows with more than a few states are explicit state machines, not scattered booleans.
 
 ### S8 Code smells to avoid
 Long methods; god classes; duplicate code; long parameter lists; boolean flag parameters; feature envy; data clumps; primitive obsession; shotgun surgery; divergent change; long switch or if-else chains; dead code; speculative generality; lazy classes; middle man; message chains; inappropriate intimacy; refused bequest; temporary fields; deep inheritance; global mutable state; tight coupling; inconsistent naming.
@@ -109,6 +111,10 @@ Long methods; god classes; duplicate code; long parameter lists; boolean flag pa
 7. A test must fail when the code is wrong (verify by breaking it once); mutation testing in CI where available.
 8. Contract tests between services; property-based tests for logic with wide input ranges.
 9. Never skip, delete, weaken or hard-code tests to make them pass (no test gaming). Fix the root cause.
+10. Write the test first where practical: red, green, refactor.
+11. Flaky tests are fixed, or quarantined with an owner and a deadline; never retried until green.
+12. Test data from builders or factories, not large shared fixtures; snapshot tests only for small, stable, reviewed output.
+13. Coverage is a signal, not a target: changed lines are covered, but no test exists only to raise the number.
 
 ## Security and data
 
@@ -120,6 +126,8 @@ Long methods; god classes; duplicate code; long parameter lists; boolean flag pa
 5. Encryption in transit and at rest; no disabled TLS verification or security checks.
 6. Secure defaults; rate limiting and abuse protection.
 7. Threat-model new attack surface.
+8. Never write your own cryptography or security protocol; use vetted libraries with safe defaults (Argon2, bcrypt or scrypt for passwords).
+9. Fuzz parsers and security-sensitive input handling where a fuzzer exists for the language.
 
 ### S15 Data and database
 1. Versioned, reversible migrations; never edit a migration that has run.
@@ -143,6 +151,7 @@ Long methods; god classes; duplicate code; long parameter lists; boolean flag pa
 3. Caching with a clear invalidation strategy; lazy loading where appropriate.
 4. Efficient I/O and batching; no memory or connection leaks.
 5. Performance budgets for hot paths stated in the spec.
+6. Load-test hot paths against that budget before launch.
 
 ### S18 Concurrency and distributed systems
 1. Thread safety; no race conditions or deadlocks.
@@ -172,6 +181,8 @@ Long methods; god classes; duplicate code; long parameter lists; boolean flag pa
 3. A written rollback plan before release; SLOs respected.
 4. Verify in production after release (health, errors, key metrics); runbooks for new failure modes.
 5. Blameless postmortems feed new rules.
+6. Limit the blast radius: small changes, gradual rollout, per-tenant or per-region rollout where possible.
+7. Backups are proven by regular restore drills; disaster recovery has a tested plan.
 
 ### S22 Configuration and environment
 1. Config separate from code (12-factor); no environment-specific values in code.
@@ -184,6 +195,7 @@ Long methods; god classes; duplicate code; long parameter lists; boolean flag pa
 1. Prefer the standard library and existing dependencies; justify every new one.
 2. Pin versions; lock files changed only by the package manager.
 3. Check license, maintenance status, known vulnerabilities and typosquatting.
+4. Supply chain: pin CI actions and build tools to exact versions or commit SHAs; produce an SBOM for releases; prefer signed, verifiable artifacts.
 
 ### S24 Frontend
 1. Accessibility (WCAG): semantic HTML, labels, alt text, keyboard access, contrast.
@@ -201,22 +213,26 @@ Long methods; god classes; duplicate code; long parameter lists; boolean flag pa
 4. Small PRs (about 400 changed lines or fewer); a description that explains what, why, how it was verified, and risks.
 5. Never commit secrets or build artifacts; never force-push shared history; never skip hooks.
 6. Respond to every review comment: fix it, or explain why not.
+7. Short-lived branches, merged within a few days; integrate continuously rather than in big batches.
 
 ### S26 Documentation
 1. README, API docs and docstrings updated when behavior changes.
 2. CHANGELOG entry for user-visible changes.
 3. Decision records for significant decisions; diagrams where structure isn't obvious.
+4. Releases use semantic versioning; the changelog says what breaks and how to migrate.
 
 ### S27 Sustainability and refactoring
 1. Tests exist before refactoring; characterization tests if not.
 2. Small, behavior-preserving steps; understand why odd code exists before changing it (Chesterton's fence).
 3. Technical debt tracked, not hidden; quality metrics watched (complexity, coupling, churn, duplication).
 4. Deprecate gracefully.
+5. Replace legacy systems gradually (strangler fig); add seams to get untested code under test before changing it.
 
 ### S28 Team and collaboration
 1. Shared standards; code ownership respected.
 2. Don't overwrite others' changes; pull before editing; avoid parallel edits to the same files.
 3. Leave handoff notes for the next person or agent; no knowledge only in your head.
+4. Watch delivery health, not just output: lead time, deploy frequency, change failure rate and time to restore (the DORA metrics).
 
 ## Agent discipline
 

@@ -7,7 +7,7 @@ const focus = typeof args === 'string' && args.trim() ? args.trim() : ''
 
 const CONTEXT = `You are reviewing a pull request in this repository. You are read-only: do not edit, create or delete any file, and do not run commands that change anything.
 Get the change and its contract yourself:
-- The whole pull request: run scripts/pr-diff.sh (everything on this branch since it left the base branch).
+- The whole pull request: run .claude/hooks/track-changes.sh branch (everything on this branch since it left the base branch).
 - The spec, if there is one: the path in .claude/.state/active-spec.
 - The engineering standard: .claude/skills/engineering-standards/SKILL.md (sections S1-S32). Cite sections by id.
 Read changed files in full and search the repository before claiming something is missing or duplicated.${focus ? `\nThe user asked for extra attention on: ${focus}.` : ''}

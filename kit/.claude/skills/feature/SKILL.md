@@ -6,10 +6,10 @@ disable-model-invocation: true
 ---
 Implement the approved spec. Extra instructions: $ARGUMENTS
 
-0. Check the gate
-   - Read .claude/.state/active-spec and the spec it names. If there is no active spec, or it is not approved (the session-start note says so, and the hooks block code edits), stop and tell me to run /plan first, or to re-approve a spec that changed after approval (or /bugfix for a bug). End with `NEEDS_INPUT:`.
+0. Check the spec
+   - Read .claude/.state/active-spec and the spec it names. Build only a spec whose first line is `Status: approved`. If there is none, stop and tell me to run /plan first (or /bugfix for a bug), and end with `NEEDS_INPUT:`.
    - Read CLAUDE.md and the whole spec before writing anything. The spec is the contract: build what it says, nothing more.
-   - Make sure you are on the feature branch, not a protected branch.
+   - Make sure you are on the feature branch, not the base branch.
    - If the spec splits delivery into several PRs, implement only the next PR's scope.
 
 1. Progress notes
@@ -25,12 +25,14 @@ Implement the approved spec. Extra instructions: $ARGUMENTS
    - If the spec turns out to be wrong or incomplete, stop and ask me with AskUserQuestion (options: change the spec and re-approve, or a concrete workaround within it), or end with `NEEDS_INPUT:` where that tool isn't available. Do not change the approved spec yourself.
 
 4. Verify
-   - Run typecheck, lint and the full test suite, then `scripts/quality-gate.sh` (architecture, duplication, secrets, audit, coverage, PR size, docs).
+   - Run the Checks command, then the Full checks command from CLAUDE.md, and keep their output for the report.
+   - Pull request size: `.claude/hooks/track-changes.sh size` prints the changed lines (lock files not counted). Over the limit in CLAUDE.md: stop and propose how to split it.
+   - Docs: if public API files changed, the README, API docs or CHANGELOG changed too.
    - Run the app or the affected flow if possible.
-   - Read your own full diff: `scripts/pr-diff.sh` (the whole pull request). Remove anything the spec did not ask for.
+   - Read your own full diff: `.claude/hooks/track-changes.sh branch` (the whole pull request). Remove anything the spec did not ask for.
 
 5. Review loop (at most 3 rounds)
-   - Run the /review skill (Skill tool). It gives the read-only reviewer the spec and the whole pull request (`scripts/pr-diff.sh`, including earlier sessions) and waits for the findings. If the change touches auth, payments, user data, external input or infrastructure, also run `/review security`.
+   - Run the /review skill (Skill tool). It gives the read-only reviewer the spec and the whole pull request (including earlier sessions) and waits for the findings. If the change touches auth, payments, user data, external input or infrastructure, also run `/review security`.
    - For a large or high-risk change (near the PR size limit, or touching auth, payments or data migrations), suggest `/deep-review` to me: several reviewers with different focuses, each finding checked by another agent. It costs more, so it is my call.
    - Fix every blocker and major finding at its root cause, re-run the checks, commit, and run /review again (it always loads a fresh diff).
    - If you disagree with a finding, don't change the code: note it and your reason for me.
