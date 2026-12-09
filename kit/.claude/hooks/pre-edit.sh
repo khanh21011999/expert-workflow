@@ -15,19 +15,23 @@ INPUT=$(cat)
 command -v jq >/dev/null || { echo "Blocked: jq is not installed, so the guardrails can't check this edit. Ask the user to install jq." >&2; exit 2; }
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
-kit_init || true   # outside git: branch and planning rules don't apply, file protection still does
+kit_init "$(printf '%s' "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)" || true   # outside git: branch and planning rules don't apply, file protection still does
 
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebook_path // empty')
 [ -z "$FILE" ] && exit 0
 REL=$(rel_path "$FILE")
-ASK="If this is really needed, end your turn with a line starting NEEDS_INPUT: explaining why."
+ASK="If this is really needed, ask the user (AskUserQuestion), or end your turn with a line starting NEEDS_INPUT: explaining why."
 block() { echo "Blocked: $1" >&2; exit 2; }
 
 # ---------- 1. Protected files ----------
-case "$REL" in /*) block "$FILE is outside the project." ;; esac
+case "$REL" in
+  "${MAIN_ROOT:-/nonexistent}/.claude/agent-memory/"*) exit 0 ;;   # reviewer memory in the main checkout, written from a worktree
+  /*) block "$FILE is outside the project." ;;
+esac
 is_secret "$REL"          && block "$REL is a secrets file. $ASK"
 is_lockfile "$REL"        && block "$REL is a lock file; change dependencies through the package manager."
 matches_any "$REL" '.git/*' '*/.git/*' && block "$REL is git internals."
+in_other_worktree "$REL"  && block "$REL is inside another session's worktree. Work there from that session, or message it (SendMessage)."
 is_guardrail "$REL"       && block "$REL is guardrail configuration; only the user changes it. $ASK"
 is_protected_path "$REL"  && block "$REL is listed in PROTECTED_PATHS in .claude/quality.conf. $ASK"
 

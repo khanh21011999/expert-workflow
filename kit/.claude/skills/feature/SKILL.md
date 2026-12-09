@@ -1,6 +1,7 @@
 ---
 name: feature
 description: Implement an approved spec like a senior engineer - branch, tests first, small checkpoint commits, progress notes, verification and up to 3 review rounds.
+argument-hint: "[extra instructions]"
 disable-model-invocation: true
 ---
 Implement the approved spec. Extra instructions: $ARGUMENTS
@@ -21,7 +22,7 @@ Implement the approved spec. Extra instructions: $ARGUMENTS
    - After each task: run its check, then make a checkpoint commit with a clear message (imperative summary, then why). Keep refactors in separate commits from behavior changes.
    - Search for and update every affected caller, type, test, config and doc (S30.3).
    - Add the logs, metrics, docs, configuration entries and migrations the spec's non-functional section requires.
-   - If the spec turns out to be wrong or incomplete, stop and explain with `NEEDS_INPUT:`. Do not change the approved spec yourself.
+   - If the spec turns out to be wrong or incomplete, stop and ask me with AskUserQuestion (options: change the spec and re-approve, or a concrete workaround within it), or end with `NEEDS_INPUT:` where that tool isn't available. Do not change the approved spec yourself.
 
 4. Verify
    - Run typecheck, lint and the full test suite, then `scripts/quality-gate.sh` (architecture, duplication, secrets, audit, coverage, PR size, docs).
@@ -29,8 +30,9 @@ Implement the approved spec. Extra instructions: $ARGUMENTS
    - Read your own full diff: `scripts/pr-diff.sh` (the whole pull request). Remove anything the spec did not ask for.
 
 5. Review loop (at most 3 rounds)
-   - Give the reviewer subagent the spec and the FULL output of `scripts/pr-diff.sh` (the whole pull request, including earlier sessions). If the change touches auth, payments, user data, external input or infrastructure, run the reviewer a second time focused only on S14 and S16 (security and privacy), tracing every external input to where it is used.
-   - Fix every blocker and major finding at its root cause, re-run the checks, commit, and review again with a fresh `scripts/pr-diff.sh`.
+   - Run the /review skill (Skill tool). It gives the read-only reviewer the spec and the whole pull request (`scripts/pr-diff.sh`, including earlier sessions) and waits for the findings. If the change touches auth, payments, user data, external input or infrastructure, also run `/review security`.
+   - For a large or high-risk change (near the PR size limit, or touching auth, payments or data migrations), suggest `/deep-review` to me: several reviewers with different focuses, each finding checked by another agent. It costs more, so it is my call.
+   - Fix every blocker and major finding at its root cause, re-run the checks, commit, and run /review again (it always loads a fresh diff).
    - If you disagree with a finding, don't change the code: note it and your reason for me.
    - Stop after 3 rounds. If blocker or major findings remain, end with `NEEDS_INPUT:` listing them.
 

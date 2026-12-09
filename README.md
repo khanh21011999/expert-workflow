@@ -30,13 +30,15 @@ Once a project is set up, Claude:
 8. [The engineering standard (S1–S32) and rule coverage](#the-engineering-standard-s1s32-and-rule-coverage)
 9. [Configuration: `.claude/quality.conf`](#configuration-claudequalityconf)
 10. [Commands, agents, hooks and scripts](#commands-agents-hooks-and-scripts)
-11. [The unattended inner loop](#the-unattended-inner-loop)
-12. [CI and branch protection](#ci-and-branch-protection)
-13. [What init installs](#what-init-installs)
-14. [Upgrading](#upgrading)
-15. [Troubleshooting](#troubleshooting)
-16. [Known limits](#known-limits)
-17. [Developing this plugin](#developing-this-plugin)
+11. [Claude Code features the kit uses](#claude-code-features-the-kit-uses)
+12. [Background sessions and parallel work](#background-sessions-and-parallel-work)
+13. [The unattended inner loop](#the-unattended-inner-loop)
+14. [CI and branch protection](#ci-and-branch-protection)
+15. [What init installs](#what-init-installs)
+16. [Upgrading](#upgrading)
+17. [Troubleshooting](#troubleshooting)
+18. [Known limits](#known-limits)
+19. [Developing this plugin](#developing-this-plugin)
 
 ---
 
@@ -75,7 +77,7 @@ Claude then works through these steps, asking for your approval before anything 
 1. **Branch.** Creates `chore/expert-workflow`, so the setup is its own reviewable change.
 2. **Install.** Copies the kit into the project without overwriting your files. Your `.claude/settings.json` and `CLAUDE.md` are merged, not replaced.
 3. **Detect.** Reads your project files and pre-fills `.claude/quality.conf`: package scripts, linters, test runners, formatters, audit tools, API files, generated folders and the base branch. It covers Node (npm, pnpm, yarn, bun), Python (uv, poetry, pip), Go, Rust, Gradle and Maven, and fills a setting only when it finds evidence.
-4. **Self-test.** Runs 76 attack cases against the guardrails, including known bypass tricks. All must pass.
+4. **Self-test.** Runs 91 attack cases against the guardrails, including known bypass tricks. All must pass.
 5. **Verify.** Runs every detected command to prove it works, fixes wrong guesses and proposes the empty fields. It also drafts the project parts of `CLAUDE.md` and adapts the rule files and CI to your folders and libraries. Then it stops and shows you a table for approval.
 6. **Apply.** Installs approved dev dependencies, adds the anti-slop linter rules, runs the checks, marks the setup verified and commits it as one change.
 7. **Personal rules** (optional). Offers to add the kit's personal rules to your `~/.claude/CLAUDE.md`.
@@ -109,7 +111,7 @@ scripts/approve-spec.sh
 
 Then `/do build it`, and `/do ship it`. A bug is just `/do <the symptom>`.
 
-The other commands below still work if you want to pick the workflow yourself.
+The other commands below still work if you want to pick the workflow yourself. Each one shows a hint of what to type after it in the `/` menu, and if you said yes during init, the status line at the bottom of Claude Code always shows your branch, the spec's status and the next thing to type.
 
 ---
 
@@ -230,6 +232,10 @@ You only need one of these: `/do <anything>` chooses among the rest for you, and
 | Not sure an approach works | `/spike <the one question to answer>` |
 | Bug | `/bugfix <symptom, how to reproduce, logs>` |
 | Clean up code | `/refactor <what gets simpler and why>` |
+| Get an independent review now | `/review` (or `/review security`) |
+| Large or risky pull request | `/deep-review` |
+| Work in parallel | `/do <request> in the background`, then `claude agents` to watch |
+| Let an approved spec run to the end here | `/goal every acceptance criterion in specs/<name>.md has a passing test and scripts/quality-gate.sh passes` |
 | Ready for review | `/ship` |
 | Reviewers commented | `/address-review` |
 | Merged, deploy it | `/release` |
@@ -294,9 +300,12 @@ The plugin combines four layers. Each rule sits in the strongest layer that can 
 | `pre-edit.sh` | Before every Edit, Write, MultiEdit, NotebookEdit | Resolves `..`, symlinks and letter case, then blocks: secrets, lock files, git internals, guardrails, agents, skills, `PROTECTED_PATHS`, files outside the project; edits on protected branches or a detached HEAD; code while the active spec is unapproved; self-approval; moving the active-spec pointer off an unapproved spec. |
 | `pre-bash.sh` | Before every shell command | Blocks the common shell routes around those rules: running the approval script, writing to specs, secrets, guardrails or planning state (redirects, `sed -i`, `perl -i`, `tee`, `cp`, `mv`, `rm`, interpreters); commits on protected branches; force pushes, `+refspec` pushes, remote branch deletion, pushes to protected branches. |
 | `format-file.sh` | After every edit | Runs your `FORMAT_COMMAND` on the edited file. |
+| `prompt-context.sh` | Every prompt you send | Adds the branch, the active spec and its status, and the setup state to the prompt, and tells Claude to route a request with no command the way `/do` does. Reads files only; never blocks. |
+| `memory-only.sh` | Edits by the `reviewer` and `plan-critic` agents (set in their own frontmatter) | Allows writes only to that agent's memory folder. |
+| `statusline.sh` | The status line, if you turned it on | One line: branch, spec and status, and the next command to type. |
 | `stop-check.sh` | When Claude tries to finish | Lets Claude stop to ask (`NEEDS_INPUT:`), and does nothing on `spike/` branches. Otherwise it blocks finishing in these cases: code changed during planning or on a protected branch, by any route; checks not configured; slop in added lines; tests weakened or deleted; `run-checks.sh` failing. It skips re-running checks when nothing changed since the last pass. |
 
-All hooks share `lib.sh`, so path handling, spec status and branch rules are identical everywhere.
+All hooks share `lib.sh`, so path handling, spec status and branch rules are identical everywhere. The hooks also run inside subagents, and they apply to the checkout Claude is actually working in: when a background session or an isolated subagent edits a worktree, the rules check that worktree's branch and spec, not the main checkout's.
 
 ---
 
@@ -443,11 +452,14 @@ The one file to tune per project. `/expert-workflow:init` fills it, verifies eve
 | `/address-review` | Reads every PR comment and CI result, fixes or explains each, replies, pushes with your confirmation |
 | `/release` | Pre-release checklist, deploy with confirmation, production verification, rollback if unhealthy, postmortem |
 | `/learn <correction>` | Turns a mistake into one rule in the right place (`CLAUDE.md`, a rule file, a hook or a deny rule) |
-| `engineering-standards` | The full S1–S32 standard, loaded by the agents |
+| `/review [focus]` | Runs the `reviewer` subagent on the whole pull request and waits for the findings. The active spec, the branch's commits and `scripts/pr-diff.sh` are loaded into it automatically, so it never reviews a partial diff. `/review security` reviews S14 and S16 only. The build commands call it for you |
+| `/critique [spec]` | Runs the `plan-critic` subagent on the active spec (loaded automatically) and waits for the verdict. `/plan` calls it for you |
+| `/deep-review [focus]` | A workflow for large or high-risk pull requests: five reviewers with different focuses work in parallel, then a separate agent tries to disprove each finding, and you get only the findings that survive. Costs several times a `/review` |
+| `engineering-standards` | The full S1–S32 standard, loaded by the agents. Hidden from the `/` menu |
 
 ### Agents
 
-Both agents are read-only (`Read, Grep, Glob`), load the full standard, skip style, and are told never to invent issues. Claude can't edit them.
+Both agents are read-only (`Read, Grep, Glob`), load the full standard, skip style, and are told never to invent issues. Claude can't edit them. Each has **project memory** (`.claude/agent-memory/<agent>/MEMORY.md`, committed with the code): after a review it notes patterns worth remembering about this codebase, such as a mistake made here before or a false alarm to avoid, and reads them at the start of the next review. Memory gives an agent Write and Edit, so an agent-scoped hook (`memory-only.sh`) limits both to that agent's own memory folder.
 
 | Agent | Job | Output |
 | --- | --- | --- |
@@ -465,7 +477,7 @@ To reduce shared blind spots, set `model:` in the reviewer (or `REVIEW_MODEL` in
 | `scripts/quality-gate.sh [--full]` | Architecture, duplication, secrets, PR size and docs; full mode adds all checks, audit and changed-line coverage. Always fails on `spike/` branches |
 | `scripts/pr-diff.sh` | The whole pull request (committed, uncommitted and new files since the branch left `BASE_BRANCH`): what every review sees |
 | `scripts/claude-loop.sh specs/<name>.md` | The unattended inner loop (below) |
-| `scripts/selftest.sh` | 76 attack cases against the guardrails in a throwaway repository; needs only git, jq and perl |
+| `scripts/selftest.sh` | 91 attack cases against the guardrails in a throwaway repository; needs only git, jq and perl |
 
 ### Area rules (`.claude/rules/`)
 
@@ -478,6 +490,57 @@ These load only when Claude works on matching files. `/setup-quality` adapts the
 | `database.md` | New migrations only, reversibility, constraints, indexes, no N+1, transactions, parameterized queries, decimal money, UTC |
 | `testing.md` | Behavior over implementation, edge and failure paths, boundary-only mocks, determinism, tests that can fail, no weakening, regression tests |
 | `security.md` | Secrets via env, `.env.example`, least privilege, no disabled protections, password hashing, rate limits, non-root containers |
+
+---
+
+## Claude Code features the kit uses
+
+Each feature does a specific job in the workflow:
+
+| Feature | What the kit uses it for | Where |
+| --- | --- | --- |
+| **Skills** with argument hints | Every command shows what to type after it; `engineering-standards` is hidden from the menu because only the agents need it | `.claude/skills/` |
+| **Dynamic context in skills** (`` !`cmd` ``) | `/do` loads the branch, spec status, setup state and PR state before Claude reads your request; `/review` and `/critique` load the full diff and spec, so nothing depends on Claude copying them correctly | `do`, `review`, `critique` |
+| **Subagents** | `plan-critic` and `reviewer` are read-only, preload the standard, and run at high effort. `/plan` sends parallel **Explore** subagents to research callers, helpers and library versions | `.claude/agents/`, `plan` |
+| **Skills that run in a subagent** (`context: fork`) | `/review` and `/critique` run their agent with the context loaded and **wait** for the result (`background: false`), so the build loop can act on findings in the same turn | `review`, `critique` |
+| **Subagent memory** (`memory: project`) | The review agents remember this codebase's recurring problems across sessions, limited to their own folder by an agent-scoped hook | `.claude/agent-memory/` |
+| **Interactive questions** (`AskUserQuestion`) | Clarifying the request in `/plan`, choosing a workflow in `/do`, approving setup, refactor plans, opening the PR, deploys and rollbacks. `NEEDS_INPUT:` remains the fallback when no one is there to answer | Most skills, `CLAUDE.md` |
+| **Hooks** | Guardrails before every edit and command, formatting after edits, the finish check, and a `UserPromptSubmit` hook that gives every prompt the workflow state | `.claude/settings.json` |
+| **Background sessions** (`claude --bg`) and **worktrees** | `/do … in the background` starts independent work (a bugfix, refactor, spike or plan) in its own session and worktree, and asks to be told when it goes idle | `do` |
+| **Cross-session messaging** (`SendMessage`) | Your session is notified when a background session finishes; sessions can pass findings to each other instead of editing each other's worktrees | `do`, `CLAUDE.md` |
+| **Dynamic workflows** | `/deep-review`: parallel reviewers with different focuses, then adversarial verification of every finding | `.claude/workflows/` |
+| **`/goal`** | Lets an approved spec run to completion in your current session: `/goal every acceptance criterion in specs/x.md has a passing test and scripts/quality-gate.sh passes`. The kit's finish check still applies on every turn | `do` suggests it |
+| **Status line** | Always shows where you are and what to type next (opt-in during init) | `statusline.sh` |
+| **Effort levels** | `/plan` runs at `xhigh`; the review agents at `high` | skill and agent frontmatter |
+
+**Not switched on: agent teams.** They're experimental (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`) and change how Claude delegates for the whole session, so the kit leaves them to you. They suit two jobs well:
+
+```
+Users report the app exits after one message. Spawn 4 teammates to investigate different
+hypotheses and try to disprove each other's theories; report the one that survives.
+
+Spawn three teammates using the reviewer agent type to review this PR: one for security,
+one for performance, one for test coverage.
+```
+
+---
+
+## Background sessions and parallel work
+
+| You want to… | Do this |
+| --- | --- |
+| Start independent work without leaving this session | `/do fix the flaky date test in the background`. Claude confirms, then runs `claude --bg --worktree <name> --name <name> "/bugfix …"`. The new session works in `.claude/worktrees/<name>/` on its own branch, with the same guardrails |
+| Watch, answer or stop background sessions | `claude agents` (or `claude attach <name>`, `claude logs <name>`) |
+| Build the approved spec while you do something else | `/bg build it` sends this session to the background in the same checkout; or run `scripts/claude-loop.sh specs/<name>.md` in a terminal |
+| Let it keep going until done, in this session | `/goal every acceptance criterion in specs/<name>.md has a passing test and scripts/quality-gate.sh passes` |
+| Try something without derailing the current work | `/subtask <task>` forks the conversation into a background subagent; `/btw <question>` asks a side question |
+| Copy this conversation into a second session | `/fork <what the copy should do>` |
+
+Rules that keep parallel work safe:
+- A background session starts from the base branch, so the kit must be committed there (merge the setup PR first).
+- Approvals are shared by every worktree. Each worktree keeps its own active spec, baseline and check cache.
+- No session may edit another session's worktree (`pre-edit.sh` blocks it); sessions message each other instead.
+- `.claude/worktrees/` is git-ignored, so worktrees never show up as changes in your main checkout.
 
 ---
 
@@ -546,10 +609,13 @@ The Claude workflows need the Claude GitHub App and an `ANTHROPIC_API_KEY` (or `
 | `.claude/quality.conf` | Commands and limits for this project | You (Claude edits with your approval) |
 | `.claude/settings.json` | Permissions and hooks; merged into yours | You |
 | `.claude/rules/*.md` | Area rules loaded per path | You |
-| `.claude/hooks/` | `lib.sh`, `session-start.sh`, `pre-edit.sh`, `pre-bash.sh`, `format-file.sh`, `stop-check.sh` | Kit |
+| `.claude/hooks/` | `lib.sh`, `session-start.sh`, `prompt-context.sh`, `pre-edit.sh`, `pre-bash.sh`, `format-file.sh`, `stop-check.sh`, `memory-only.sh`, `statusline.sh` | Kit |
 | `.claude/agents/` | `plan-critic.md`, `reviewer.md` | Kit |
 | `.claude/skills/` | All the commands above, plus `engineering-standards` and `setup-quality` | Kit |
-| `.claude/.gitignore` | Keeps session state and loop logs out of git | Kit |
+| `.claude/workflows/deep-review.js` | The `/deep-review` workflow | Kit |
+| `.claude/agent-memory/` | What the review agents learned about this codebase (created as they work; commit it) | Agents |
+| `.claude/settings.local.json` | The status line, only if you said yes (personal, not committed) | You |
+| `.claude/.gitignore` | Keeps session state, loop logs, worktrees and personal settings out of git | Kit |
 | `specs/TEMPLATE.md` | Spec template | You |
 | `docs/adr/TEMPLATE.md` | Decision record template | You |
 | `scripts/` | The scripts above | Kit |
@@ -566,7 +632,7 @@ Upgrades replace **kit-owned** files and never touch **your** files.
 claude plugin update expert-workflow@anti-slop
 ```
 
-Then run `/expert-workflow:init` in each project. It detects the existing setup and replaces only the kit-owned files (hooks, scripts, agents, skills), keeping your settings, rules, `CLAUDE.md` and workflows.
+Then run `/expert-workflow:init` in each project. It detects the existing setup and replaces only the kit-owned files (hooks, scripts, agents, skills, workflows), keeping your settings, rules, `CLAUDE.md` and CI workflows. New hooks are merged into your `settings.json`. Because your `CLAUDE.md` is kept, init lists the kit's newer "How to work here" lines that yours lacks and offers to add them.
 
 Without the plugin, from a clone of this repository:
 
@@ -600,7 +666,10 @@ The installer validates `settings.json` and `quality.conf` before changing anyth
 | Reviewer reports trivial issues | Keep "skip style" and "don't invent issues" in its instructions |
 | Too many permission prompts | Run `/fewer-permission-prompts` |
 | Marketplace add fails on a private repo | `export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` and make sure your git login can read the repo |
-| Unsure whether the guardrails work on your machine | Run `scripts/selftest.sh` in the project; all 76 cases must pass |
+| A question from Claude never closes | Questions wait for your answer. To let Claude carry on after a while, set `askUserQuestionTimeout` (for example `5m`) in `/config` |
+| A background session's edits are all blocked | It's on a protected branch or its spec isn't approved. Attach with `claude attach <name>` and check; approvals are shared, so run `scripts/approve-spec.sh` from that worktree or the main checkout |
+| `/deep-review` isn't available | Dynamic workflows must be on (paid plans; on Pro turn them on under Dynamic workflows in `/config`). Use `/review` instead |
+| Unsure whether the guardrails work on your machine | Run `scripts/selftest.sh` in the project; all 91 cases must pass |
 
 ---
 
@@ -610,6 +679,8 @@ The installer validates `settings.json` and `quality.conf` before changing anyth
 - **The slop scan is a pattern backstop.** Over-engineering, duplication and invented APIs are caught by reviewers, which are AI and not guaranteed.
 - **The weakened-test check counts assertion lines.** Merging several assertions into one is flagged; Claude explains with `NEEDS_INPUT:` and you decide.
 - **Hooks may need a restart.** They might switch on only after you restart Claude Code; init works either way and tells you to restart.
+- **Each worktree has its own active spec.** Approvals are shared across worktrees, but the planning gate in a background session follows that session's spec, not the one in your main checkout.
+- **Built for the current Claude Code.** The subagent skills, project memory, workflows, background sessions and the prompt hook use features from late 2026. The guardrail scripts are tested (`scripts/selftest.sh`), but these features were written from the documentation and haven't been run in a live session by this kit's tests; report anything that misbehaves.
 - **Some things stay human.** Keep human review for anything high-risk: auth, payments, data migrations, infrastructure.
 
 ---
@@ -629,7 +700,7 @@ kit/                              everything init installs into a project
 Before a release:
 
 ```bash
-kit/scripts/selftest.sh                                  # 76 cases, all must pass
+kit/scripts/selftest.sh                                  # 91 cases, all must pass
 shellcheck -x -S warning install.sh kit/.claude/hooks/*.sh kit/scripts/*.sh
 claude plugin validate --strict .                        # must print "Validation passed"
 ```

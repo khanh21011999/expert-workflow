@@ -7,6 +7,10 @@ set -euo pipefail
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
 STATE=.claude/.state
+# Approvals are shared by every worktree of the repository (background sessions run in worktrees),
+# so they are recorded in the main checkout.
+COMMON=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
+MAIN_ROOT="$ROOT"; [ "$(basename "$COMMON")" = ".git" ] && MAIN_ROOT=$(dirname "$COMMON")
 
 SPEC="${1:-}"
 if [ -z "$SPEC" ] && [ -f "$STATE/active-spec" ]; then
@@ -24,10 +28,10 @@ fi
 
 WHO=$(git config user.name || echo unknown) TODAY=$(date +%Y-%m-%d) \
   perl -pi -e 's/^Status:.*$/Status: approved ($ENV{TODAY}, $ENV{WHO})/i if $. == 1' "$SPEC"
-mkdir -p "$STATE"
-git hash-object "$SPEC" >> "$STATE/approvals"
+mkdir -p "$STATE" "$MAIN_ROOT/.claude/.state"
+git hash-object "$SPEC" >> "$MAIN_ROOT/.claude/.state/approvals"
 echo "$SPEC" > "$STATE/active-spec"
 
 head -n 1 "$SPEC"
-echo "Approved. Claude can now implement $SPEC (run /feature, or scripts/claude-loop.sh $SPEC)."
+echo "Approved. Claude can now implement $SPEC: /do build it (or /feature, or scripts/claude-loop.sh $SPEC)."
 echo "Any later change to the spec makes it a draft again until you re-run this script."

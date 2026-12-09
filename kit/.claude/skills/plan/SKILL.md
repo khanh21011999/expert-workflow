@@ -1,6 +1,8 @@
 ---
 name: plan
 description: Research the codebase and write a spec (specs/<name>.md) that meets the engineering standard, before any code is written.
+argument-hint: "<what to build and why, who it's for, constraints>"
+effort: xhigh
 disable-model-invocation: true
 ---
 Plan this work: $ARGUMENTS
@@ -9,17 +11,18 @@ You are only planning. Do not edit any file except the spec, its decision record
 
 1. Understand the request (S1)
    - Restate the problem and the business outcome in two sentences.
-   - If something essential is ambiguous (who it is for, what "done" means, a constraint you cannot infer), ask now: end your message with a line starting `NEEDS_INPUT:` and stop.
+   - If something essential is ambiguous (who it is for, what "done" means, a constraint you cannot infer), ask now with AskUserQuestion: up to 4 questions in one call, each with concrete options and your recommended one first. Without that tool, end your message with a line starting `NEEDS_INPUT:` and stop.
 
 2. Branch
    - If you are on a protected branch, create one: `git switch -c feat/<short-kebab-name>`.
 
 3. Research the codebase
+   - Fan the research out: start several Explore subagents in one message, each with one question (callers of what will change; existing helpers and the closest similar feature; installed library versions and their APIs; the tests around this area). Then read the key files yourself and verify every claim you will rely on.
    - Read the code this work touches, the closest existing feature, and the tests around it.
    - Find helpers, patterns and conventions to reuse; note anything that must not be copied.
    - Check installed versions of every library you plan to use (S29).
    - Find every caller of anything you plan to change, and who depends on current behavior (S19.2, Hyrum's law).
-   - If a key part is uncertain (will this library do X, is this fast enough), recommend a /spike first and stop with `NEEDS_INPUT:`.
+   - If a key part is uncertain (will this library do X, is this fast enough), ask with AskUserQuestion whether to run a /spike first or plan on a stated assumption (recommend the spike). Without that tool, recommend the spike and stop with `NEEDS_INPUT:`.
 
 4. Write the spec
    - Create specs/<short-kebab-name>.md from specs/TEMPLATE.md (read the template, write the new file with the edit tools) and fill every section. Keep `Status: draft`.
@@ -32,7 +35,7 @@ You are only planning. Do not edit any file except the spec, its decision record
    - Tasks: small and ordered, each with a check that passes.
 
 5. Get the plan attacked
-   - Use the plan-critic subagent with the spec path.
+   - Run the /critique skill (Skill tool). It starts the read-only plan-critic subagent with the spec loaded and waits for its verdict.
    - Apply the findings you agree with; record in "Critic notes" what changed and what you rejected and why.
 
 6. Hand over for approval

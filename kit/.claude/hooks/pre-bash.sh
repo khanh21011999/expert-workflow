@@ -10,9 +10,9 @@ CMD=$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty')
 [ -z "$CMD" ] && exit 0
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
-kit_init || true   # outside git: branch and planning rules don't apply, file protection still does
+kit_init "$(printf '%s' "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)" || true   # outside git: branch and planning rules don't apply, file protection still does
 
-block() { echo "Blocked: $1 If this is really needed, end your turn with a line starting NEEDS_INPUT: explaining why." >&2; exit 2; }
+block() { echo "Blocked: $1 If this is really needed, ask the user (AskUserQuestion), or end your turn with a line starting NEEDS_INPUT: explaining why." >&2; exit 2; }
 
 # ---- Spec approval is human-only ----
 printf '%s' "$CMD" | grep -q 'approve-spec' && block "only the user runs scripts/approve-spec.sh, in their own terminal."

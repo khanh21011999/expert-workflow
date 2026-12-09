@@ -1,6 +1,7 @@
 ---
 name: spike
 description: Time-boxed throwaway prototype to answer one technical question before planning. The code is never merged.
+argument-hint: "<the one question to answer>"
 disable-model-invocation: true
 ---
 Spike to answer this question: $ARGUMENTS
@@ -21,5 +22,5 @@ A spike buys knowledge, not code. Its code is thrown away.
    - Commit the write-up and the prototype on the spike branch so the evidence is kept.
 
 4. Hand over
-   - Summarize the answer and recommendation in a few lines. End with `NEEDS_INPUT:` suggesting the next step (usually /plan using the findings).
+   - Summarize the answer and recommendation in a few lines. Ask with AskUserQuestion what to do next (recommended first, usually /plan using the findings; or another spike; or drop the idea), or end with `NEEDS_INPUT:` where that tool isn't available.
    - Never merge or ship spike code. The real implementation starts fresh from the plan.

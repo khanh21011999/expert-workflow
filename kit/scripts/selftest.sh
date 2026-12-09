@@ -227,6 +227,40 @@ expect 3 "loop stops when an implement run fails" "$(run_loop implfail)"
 git reset -q --hard "$base_commit"
 rm -rf "$MOCK"
 
+echo "Worktrees, reviewer memory, workflows and prompt context"
+git switch -q main; git switch -qc feat/wt; rm -f .claude/.state/active-spec; start
+WT="$T/.claude/worktrees/bg1"
+git worktree add -q -b fix/bg1 "$WT" main
+# A background session or isolated subagent: the hook input's cwd is the worktree, CLAUDE_PROJECT_DIR the main checkout.
+wedit() { printf '{"cwd":%s,"tool_input":{"file_path":%s}}' "$(printf '%s' "$WT" | jq -Rs .)" "$(printf '%s' "$1" | jq -Rs .)" | $H/pre-edit.sh >/dev/null 2>&1; echo $?; }
+expect 0 "edit in a background worktree on its own branch" "$(wedit "$WT/src/a.js")"
+expect 2 "this session can't edit another session's worktree" "$(edit "$WT/src/a.js")"
+(cd "$WT" && git switch -q --detach)
+expect 2 "worktree rules follow the worktree's own branch" "$(wedit "$WT/src/a.js")"
+(cd "$WT" && git switch -q fix/bg1)
+mkdir -p "$WT/specs" "$WT/.claude/.state"
+printf 'Status: draft\nGoal: background work\n' > "$WT/specs/w.md"; echo specs/w.md > "$WT/.claude/.state/active-spec"
+expect 2 "worktree: a draft spec blocks code" "$(wedit "$WT/src/a.js")"
+(cd "$WT" && scripts/approve-spec.sh specs/w.md >/dev/null 2>&1)
+expect 0 "worktree: approval (kept in the main checkout) unlocks code" "$(wedit "$WT/src/a.js")"
+grep -qxF "$(cd "$WT" && git hash-object specs/w.md)" .claude/.state/approvals && ok || bad "approval not recorded in the main checkout"
+
+mem() { printf '{"cwd":%s,"tool_input":{"file_path":%s}}' "$(printf '%s' "$T" | jq -Rs .)" "$(printf '%s' "$1" | jq -Rs .)" | $H/memory-only.sh reviewer >/dev/null 2>&1; echo $?; }
+expect 0 "reviewer writes its own memory" "$(mem "$T/.claude/agent-memory/reviewer/MEMORY.md")"
+expect 2 "reviewer can't write code" "$(mem "$T/src/a.js")"
+expect 2 "reviewer can't write another agent's memory" "$(mem "$T/.claude/agent-memory/plan-critic/MEMORY.md")"
+expect 2 "reviewer can't climb out of its memory folder" "$(mem "$T/.claude/agent-memory/reviewer/../../hooks/lib.sh")"
+printf 'Status: draft\nGoal: x\n' > specs/d.md; echo specs/d.md > .claude/.state/active-spec
+expect 0 "plan-critic memory may change while the spec is a draft" "$(edit "$T/.claude/agent-memory/plan-critic/MEMORY.md")"
+expect 2 "code still blocked while the spec is a draft" "$(edit "$T/src/a.js")"
+expect 2 "workflow scripts are guardrails" "$(edit "$T/.claude/workflows/deep-review.js")"
+
+ctx=$(printf '{"cwd":%s,"prompt":"fix the login bug"}' "$(printf '%s' "$T" | jq -Rs .)" | $H/prompt-context.sh)
+printf '%s' "$ctx" | jq -e '.hookSpecificOutput.additionalContext | test("specs/d.md: draft")' >/dev/null && ok || bad "prompt context does not report the draft spec"
+line=$(printf '{"workspace":{"current_dir":%s}}' "$(printf '%s' "$T" | jq -Rs .)" | $H/statusline.sh)
+case "$line" in *"⎇ feat/wt · spec d: draft · next: "*) ok ;; *) bad "status line: $line" ;; esac
+rm -f .claude/.state/active-spec specs/d.md
+
 echo
 echo "Self-test: $PASS passed, $FAIL failed."
 [ "$FAIL" -eq 0 ]

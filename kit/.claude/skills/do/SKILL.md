@@ -1,42 +1,54 @@
 ---
 name: do
-description: The one command to remember. Say what you want in plain words; this picks the right workflow (plan, feature, bugfix, refactor, spike, ship, review, release, learn) and follows it. With no words, it shows where you are and what to type next.
+description: The one command to remember. Say what you want in plain words; this picks the right workflow (plan, feature, bugfix, refactor, spike, review, ship, release, learn), says which and why, and follows it. With no words, it shows where you are and what to type next.
+argument-hint: "<what you want, in plain words>  (or nothing: where am I?)"
 disable-model-invocation: true
 ---
 Request: $ARGUMENTS
 
-You pick the workflow for this request and then follow it exactly. The user only remembers this one command, so they rely on you to choose well and say what you chose.
+You pick the workflow for this request and follow it exactly. The user remembers only this command, so choose well and say what you chose.
 
-## If the request is empty: show where things stand
+## Where things stand (collected when this command ran)
 
-Gather, without changing anything:
-- The current branch, and whether it is protected (`.claude/quality.conf` PROTECTED_BRANCHES).
-- The active spec (`.claude/.state/active-spec`) and its status: run `bash -c 'source .claude/hooks/lib.sh && kit_init && s=$(active_spec) && echo "$s $(spec_status "$s")"'`.
-- `git status --short`, commits ahead of BASE_BRANCH, and whether a pull request is open for this branch (`gh pr view` if gh works).
-- Whether setup is done (SETUP_VERIFIED in quality.conf, any `<FILL` left in CLAUDE.md).
+```!
+. .claude/hooks/lib.sh 2>/dev/null && kit_init "$PWD" 2>/dev/null
+echo "Branch: $(git branch --show-current 2>/dev/null || echo detached)"
+s=$(cat .claude/.state/active-spec 2>/dev/null); if [ -n "$s" ]; then echo "Active spec: $s ($(spec_status "$s" 2>/dev/null))"; else echo "Active spec: none"; fi
+grep -E '^(SETUP_VERIFIED|BASE_BRANCH|PROTECTED_BRANCHES)=' .claude/quality.conf 2>/dev/null
+grep -q '^CHECK_COMMANDS=""' .claude/quality.conf 2>/dev/null && echo "CHECK_COMMANDS: not configured"
+grep -c '<FILL' CLAUDE.md 2>/dev/null | sed 's/^/Unfilled CLAUDE.md lines: /'
+echo "Uncommitted files: $(git status --short 2>/dev/null | wc -l | tr -d ' ')"
+git log --oneline -5 2>/dev/null
+gh pr view --json number,state,reviewDecision,url 2>/dev/null || echo "Pull request: none found (or gh unavailable)"
+```
 
-Then reply in at most six lines: where things stand, and the exact next thing to type. Use this order to choose the next step:
-1. Setup not verified → `/setup-quality`
-2. Draft spec → "Read specs/<name>.md, then run in your own terminal: `scripts/approve-spec.sh specs/<name>.md`"
-3. Approved spec with unfinished tasks → `/do build it`
-4. Work on a branch, checks done, no pull request → `/do ship it`
-5. Open pull request with review comments → `/do fix the review comments`
-6. Nothing in progress → `/do <describe what you want>`, with two short examples.
+## If the request is empty: say where things stand and what to type next
+
+Reply in at most six lines: where things stand, then the exact next thing to type. Pick the first that applies:
+1. Setup not verified, or checks not configured → `/setup-quality`
+2. On a protected branch with nothing in progress → `/do <describe what you want>`, with two short examples
+3. Draft spec → "Read <spec>, then approve it in your own terminal: `scripts/approve-spec.sh <spec>`"
+4. Approved spec, work not finished → `/do build it` (or, to let it run on its own here: `/goal every acceptance criterion in <spec> has a passing test and scripts/quality-gate.sh passes`)
+5. Work on a branch, no pull request → `/do ship it`
+6. Open pull request with review comments → `/do fix the review comments`
+7. Otherwise → `/do <describe what you want>`, with two short examples
 
 Stop there.
 
 ## Otherwise: choose one workflow
 
-Read the request and pick the first row that fits.
+Pick the first row that fits.
 
 | The request is | Workflow |
 |---|---|
 | A question about the code or the project, no change wanted | None: answer it, change nothing |
-| "Build it", "continue", or work on the approved active spec | feature (pass the active spec path) |
+| "Build it", "continue", or work on the approved active spec | feature (the active spec) |
 | Something new, or a change to a schema, public API, auth, payments, or several modules | plan |
 | Something broken: an error, wrong output, a failing test, a crash | bugfix |
 | Restructure or clean up without changing behavior | refactor |
 | "Can we…", "would X work", "is it fast enough": a question only an experiment answers | spike |
+| "Review this", "is this good" | review (run the /review skill) |
+| "Check the plan", "critique the spec" | critique (run the /critique skill) |
 | Open or update a pull request, "ship it", "I'm done" | ship |
 | Review comments on the open pull request | address-review |
 | Deploy, release, or roll back, asked for explicitly | release |
@@ -45,14 +57,22 @@ Read the request and pick the first row that fits.
 
 Rules for choosing:
 - A bug whose fix needs a design change (schema, public API, several modules) is plan, not bugfix.
-- Small and clearly scoped (one function, a typo, a config value) can be bugfix or refactor; anything you cannot finish in about one small pull request is plan.
+- Small and clearly scoped (one function, a typo, a config value) can be bugfix or refactor; anything you can't finish in about one small pull request is plan.
 - Never choose release unless the user asked to deploy, release or roll back.
-- If the active spec is a draft, the only allowed workflows are plan (to keep working on that spec), spike, a question, or learn. For anything else, say the draft spec must be approved or dropped first and end with `NEEDS_INPUT:`.
-- If two rows fit and the choice changes what gets built, ask: end with `NEEDS_INPUT:` naming the two options in one line each.
+- If the active spec is a draft, only plan (to keep working on that spec), spike, review, critique, a question or learn may run. For anything else, ask with AskUserQuestion: approve the draft first / drop it / run this in a background session instead.
+- If two rows fit and the choice changes what gets built, ask with AskUserQuestion: one question, the two workflows as options with a one-line consequence each, your recommendation first. Without that tool, end with `NEEDS_INPUT:` naming both.
+
+## Run in the background, if asked
+
+When the request says "in the background", "in parallel" or "while I keep working", or the user picks that option:
+- bugfix, refactor, spike or plan: ask with AskUserQuestion to confirm (a separate session uses its own tokens). Then start it in its own worktree, branched from the base branch, and tell the user its name:
+  `claude --bg --worktree <short-kebab-name> --name <short-kebab-name> "/<workflow> <the request>"`
+  The kit must be committed on the base branch for the new session's guardrails to load; if it isn't (`git ls-files .claude/hooks/lib.sh` on the base branch prints nothing), say so and run the work here instead. Then subscribe to its idle notice (SendMessage with `notify_when_idle`) so you can tell the user when it finishes. They can watch and answer it with `claude agents`, or `claude attach <name>`.
+- feature (an approved spec on this branch): a new worktree would not have this branch's work. Tell the user to send this session to the background with `/bg build it`, or run `scripts/claude-loop.sh <spec>` in a terminal.
 
 ## Then follow it
 
 1. Say in one line which workflow you chose and why, for example: "Bugfix: wrong output from existing code, fix fits one small PR."
-2. Read `.claude/skills/<workflow>/SKILL.md` and follow every step in it, with the user's request as its `$ARGUMENTS` (for feature, the active spec path).
+2. For review and critique, run that skill with the Skill tool. For the others, read `.claude/skills/<workflow>/SKILL.md` and follow every step, with the user's request as its `$ARGUMENTS`.
 3. If partway through the work turns out to need a different workflow (a bugfix that needs a design change), stop, say so, and name the command to run next.
 4. End with the next thing the user should type, as a `/do …` line when there is one.

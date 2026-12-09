@@ -1,6 +1,7 @@
 ---
 name: release
 description: Own a merged change through deploy - pre-release checks, deploy with approval, verify in production, roll back if needed.
+argument-hint: "[version or what to release]"
 disable-model-invocation: true
 ---
 Release: $ARGUMENTS
@@ -13,7 +14,7 @@ You own the change until it is verified in production. Every deploy or rollback 
    - Write the release note (CHANGELOG entry if not already there).
 
 2. Deploy
-   - Show me the exact deploy command and what it will do. Run it only after I confirm.
+   - Show me the exact deploy command and what it will do, and ask with AskUserQuestion (deploy now / not yet). Run it only after I choose deploy; the command's own permission prompt asks again.
    - For gradual rollouts, advance one step at a time with my confirmation.
 
 3. Verify in production
@@ -22,7 +23,7 @@ You own the change until it is verified in production. Every deploy or rollback 
 
 4. Decide
    - Healthy: report the evidence. The spec stays as approved; the merged PR and release note are the record.
-   - Unhealthy: recommend rollback with the evidence, and run the written rollback only after I confirm. Then verify the rollback the same way.
+   - Unhealthy: recommend rollback with the evidence, and ask with AskUserQuestion (roll back now / keep watching / I'll handle it). Run the written rollback only after I choose it. Then verify the rollback the same way.
 
 5. Follow up
    - If anything went wrong, draft a blameless postmortem in docs/postmortems/<date>-<name>.md: timeline, impact, root cause, what went well, action items. Propose /learn entries for new rules.

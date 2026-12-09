@@ -1,6 +1,7 @@
 ---
 name: learn
 description: Turn a mistake or correction from this session into a permanent rule.
+argument-hint: "<what went wrong and what to do instead>"
 disable-model-invocation: true
 ---
 Turn this correction into a permanent rule: $ARGUMENTS

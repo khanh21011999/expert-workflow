@@ -1,6 +1,7 @@
 ---
 name: bugfix
 description: Fix a bug at its root cause like a senior engineer - branch, reproduce with a failing test, smallest fix, regression test.
+argument-hint: "<symptom, how to reproduce, logs>"
 disable-model-invocation: true
 ---
 Fix this bug: $ARGUMENTS
@@ -27,5 +28,5 @@ For a bug whose fix needs a design change (schema, public API, several modules),
    - The regression test passes. Typecheck, lint, the full test suite and `scripts/quality-gate.sh` pass.
 
 6. Review and report
-   - Give the reviewer subagent the bug description and the FULL output of `scripts/pr-diff.sh` (the whole pull request). Fix blocker and major findings; at most 2 review rounds.
+   - Run the /review skill (Skill tool) with the bug in one line as its focus, for example `/review fix for: checkout total wrong with coupon + gift card`. It loads the whole pull request itself. Fix blocker and major findings; at most 2 review rounds.
    - Report: root cause, the fix, the regression test, verification output, other places with the same problem.

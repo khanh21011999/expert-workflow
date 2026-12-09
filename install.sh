@@ -2,23 +2,25 @@
 # Installs the expert-workflow kit into a project and pre-configures it for the project's stack.
 # Usually run for you by the /expert-workflow:init command; you can also run it from a terminal.
 #
-#   ./install.sh [PROJECT_DIR] [--upgrade] [--no-selftest]
+#   ./install.sh [PROJECT_DIR] [--upgrade] [--no-selftest] [--statusline]
 #
 # Safe on existing projects: your CLAUDE.md, settings.json, quality.conf, rules and workflows are kept
 # and merged, never overwritten. --upgrade replaces only the kit-owned files (hooks, scripts, agents,
-# skills) with this version. Detected settings are guesses from files in the project;
+# skills, workflows) with this version. --statusline shows the workflow state and the next command in
+# Claude Code's status line (written to your personal .claude/settings.local.json). Detected settings are guesses from files in the project;
 # /setup-quality (or /expert-workflow:init) then verifies each one by running it.
 set -uo pipefail   # no -e: detection treats "not found" as normal; real failures are handled explicitly
 
 REPO=$(cd "$(dirname "$0")" && pwd -P)
 KIT="$REPO/kit"
 [ -d "$KIT/.claude/hooks" ] || { echo "error: kit/ not found next to install.sh" >&2; exit 1; }
-TARGET="" UPGRADE=false SELFTEST=true
+TARGET="" UPGRADE=false SELFTEST=true STATUSLINE=false
 for arg in "$@"; do
   case "$arg" in
     --upgrade) UPGRADE=true ;;
     --no-selftest) SELFTEST=false ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    --statusline) STATUSLINE=true ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     -*) echo "Unknown option: $arg" >&2; exit 1 ;;
     *) TARGET="$arg" ;;
   esac
@@ -61,11 +63,14 @@ copy_project_file() { # src-relative-path [dest]
   else mkdir -p "$(dirname "$dest")" && cp "$KIT/$rel" "$dest" || die "could not write $dest"; INSTALLED+=("$dest"); fi
 }
 
-while IFS= read -r f; do copy_kit_file "$f"; done < <(cd "$KIT" && find .claude/hooks .claude/agents .claude/skills scripts -type f | sed 's#^\./##' | sort)
+while IFS= read -r f; do copy_kit_file "$f"; done < <(cd "$KIT" && find .claude/hooks .claude/agents .claude/skills .claude/workflows scripts -type f | sed 's#^\./##' | sort)
 for f in $(cd "$KIT" && ls .claude/rules/*.md); do copy_project_file "$f"; done
 copy_project_file specs/TEMPLATE.md
 copy_project_file docs/adr/TEMPLATE.md
 copy_project_file .claude/.gitignore
+for line in .state/ loop-logs/ settings.local.json worktrees/ agent-memory-local/; do   # older installs lack newer entries
+  grep -qxF "$line" .claude/.gitignore || { echo "$line" >> .claude/.gitignore; MERGED+=(".claude/.gitignore ($line)"); }
+done
 for f in quality.yml claude.yml claude-review.yml; do copy_project_file ".github/workflows/$f"; done
 chmod +x .claude/hooks/*.sh scripts/*.sh
 
@@ -84,6 +89,20 @@ if [ -f .claude/settings.json ]; then
   if cmp -s "$tmp" .claude/settings.json; then rm -f "$tmp"; else mv "$tmp" .claude/settings.json; MERGED+=(".claude/settings.json"); fi
 else
   mkdir -p .claude; cp "$KIT/.claude/settings.json" .claude/settings.json; INSTALLED+=(".claude/settings.json")
+fi
+
+# ---- status line (opt-in, personal): never replaces one you already have
+if $STATUSLINE; then
+  local_settings=.claude/settings.local.json
+  [ -f "$local_settings" ] || echo '{}' > "$local_settings"
+  if jq -e '.statusLine' "$local_settings" >/dev/null 2>&1; then
+    KEPT+=("$local_settings (you already have a status line)")
+  else
+    tmp=$(mktemp)
+    jq '.statusLine = {type: "command", command: "\"${CLAUDE_PROJECT_DIR:-.}\"/.claude/hooks/statusline.sh"}' "$local_settings" > "$tmp" \
+      || die "$local_settings is not valid JSON; fix it and run again"
+    mv "$tmp" "$local_settings"; MERGED+=("$local_settings (status line)")
+  fi
 fi
 
 # ---- CLAUDE.md: keep yours; add the kit's working rules if they are missing

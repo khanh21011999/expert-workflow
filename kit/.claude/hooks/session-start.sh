@@ -4,10 +4,10 @@
 # Stdout is added to Claude's context.
 set -uo pipefail
 
-cat >/dev/null   # the event JSON on stdin is not needed
+INPUT=$(cat)
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
-kit_init || exit 0
+kit_init "$(printf '%s' "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)" || exit 0
 
 command -v jq >/dev/null || echo "WARNING: jq is not installed, so the guardrails block every edit. Ask the user to install jq."
 

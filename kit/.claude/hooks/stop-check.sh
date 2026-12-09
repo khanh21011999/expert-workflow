@@ -10,7 +10,7 @@ set -uo pipefail
 INPUT=$(cat)
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
-kit_init || exit 0
+kit_init "$(printf '%s' "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)" || exit 0
 
 case "$(current_branch)" in spike/*) exit 0 ;; esac
 
@@ -22,7 +22,7 @@ BASE=$(baseline)
 UNTRACKED_AT_START="$(baseline_file).untracked"
 NEW_UNTRACKED=$(git ls-files --others --exclude-standard | { if [ -f "$UNTRACKED_AT_START" ]; then grep -vxF -f "$UNTRACKED_AT_START" || true; else cat; fi; })
 ALL_CHANGED=$( { git diff --name-only --no-renames "$BASE" 2>/dev/null; printf '%s\n' "$NEW_UNTRACKED"; } \
-  | grep -v '^\.claude/\.state/' | grep -v '^\.claude/loop-logs/' | grep -v '^$' | sort -u || true)
+  | grep -v '^\.claude/\.state/' | grep -v '^\.claude/loop-logs/' | grep -v '^\.claude/agent-memory' | grep -v '^$' | sort -u || true)
 [ -z "$ALL_CHANGED" ] && exit 0
 
 block() { { echo "You are not done yet."; echo; printf '%s\n' "$@"; } >&2; exit 2; }

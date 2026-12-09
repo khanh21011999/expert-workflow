@@ -14,7 +14,7 @@ elif git rev-parse --verify -q "$BASE_BRANCH" >/dev/null; then ref="$BASE_BRANCH
 else echo "Base branch $BASE_BRANCH not found; set BASE_BRANCH in .claude/quality.conf." >&2; exit 1; fi
 base=$(git merge-base HEAD "$ref")
 
-git diff "$base" -- . ':(exclude).claude/.state' ':(exclude)*.progress.md'
+git diff "$base" -- . ':(exclude).claude/.state' ':(exclude).claude/agent-memory*' ':(exclude)*.progress.md'
 git ls-files --others --exclude-standard | grep -v '^\.claude/' | grep -v '\.progress\.md$' \
   | while IFS= read -r f; do git diff --no-index /dev/null "$f"; done
 exit 0

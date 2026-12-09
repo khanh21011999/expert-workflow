@@ -37,7 +37,9 @@ Work the way a senior engineer on this team would. The full standard is the engi
 - Only use library APIs you have confirmed exist in the installed version.
 - Never skip, delete or weaken a test to make it pass. Fix the code.
 - Ask before: new dependencies, schema changes, public API changes, deleting files, anything irreversible.
-- When you need a decision from me, are blocked, or are stuck after 2 to 3 attempts, end your message with a line starting `NEEDS_INPUT:`, and say whether the checks currently pass. That is the only way to stop with unfinished work.
+- When you need a decision from me, ask with the AskUserQuestion tool: 1 to 4 multiple-choice questions, recommended option first, then continue with my answer. Where it isn't available (an unattended `-p` run) or I don't answer, or when you are blocked or stuck after 2 to 3 attempts, end your message with a line starting `NEEDS_INPUT:` and say whether the checks currently pass. That line is the only way to stop with unfinished work.
+- Reviews go through /review and plan critiques through /critique: they run the read-only subagents with the full diff or spec loaded, and wait for the result. Use Explore subagents in parallel for broad codebase research, so your own context stays on the task.
+- Other sessions may be working in .claude/worktrees/. Never edit files there from this session; message that session (SendMessage) if it needs to know something.
 
 # Definition of done
 - Every acceptance criterion in the spec has a passing test.

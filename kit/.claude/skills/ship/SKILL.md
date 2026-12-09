@@ -1,6 +1,7 @@
 ---
 name: ship
 description: Final checks, clean commits and a small, well-described pull request.
+argument-hint: "[extra instructions]"
 disable-model-invocation: true
 ---
 Ship the current work. Extra instructions: $ARGUMENTS
@@ -12,6 +13,7 @@ Ship the current work. Extra instructions: $ARGUMENTS
 
 2. Final checks
    - Typecheck, lint, the full test suite, then `scripts/quality-gate.sh --full`. If anything fails, stop and report it.
+   - If no /review has run since the last code change, run the /review skill now and fix blockers and majors first.
    - PR size: if the change exceeds the limit in .claude/quality.conf, stop and propose how to split it into smaller PRs (S25.4).
    - Docs: README, API docs, CHANGELOG and decision records updated where behavior changed (S26). Move proposed decision records to "accepted" only if I approved the spec that proposed them.
 
@@ -20,7 +22,7 @@ Ship the current work. Extra instructions: $ARGUMENTS
    - Messages: imperative summary under 72 characters, then why.
 
 4. Pull request
-   - Push the branch (I will confirm) and open a PR with `gh pr create`.
+   - Show me the PR title, the commits and the diff size, and ask with AskUserQuestion: open the PR / open it as a draft / not yet. Then push the branch (the push asks for my confirmation too) and open the PR with `gh pr create` (add `--draft` if I chose that).
    - Description: link to the spec, what changed and why, acceptance criteria and their tests, how it was verified (commands and results), observability and rollback notes, risks, and what the reviewer should look at closely.
    - Never force-push and never merge. A human reviews and merges. Use /address-review for review comments.
 

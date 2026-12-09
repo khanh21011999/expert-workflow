@@ -1,6 +1,7 @@
 ---
 name: refactor
 description: Refactor code safely without changing its behavior.
+argument-hint: "<what gets simpler and why>"
 disable-model-invocation: true
 ---
 Refactor: $ARGUMENTS
@@ -14,7 +15,7 @@ For a refactor across many modules or with public API changes, stop and suggest 
    - Before removing anything that looks strange, find out why it exists (git blame, callers, comments) (S27.2).
 
 3. Plan
-   - State the goal (what gets simpler, measured how: lines, complexity, duplication) and the steps. End with `NEEDS_INPUT:` and wait for my approval.
+   - State the goal (what gets simpler, measured how: lines, complexity, duplication) and the steps. Ask me to approve with AskUserQuestion (approve / change the plan / stop), or end with `NEEDS_INPUT:` where that tool isn't available.
 
 4. Change in small steps
    - One mechanical step at a time (rename, extract, move, inline). Run the tests after each step and commit it.
@@ -23,5 +24,5 @@ For a refactor across many modules or with public API changes, stop and suggest 
 
 5. Verify and report
    - Typecheck, lint, the full test suite and `scripts/quality-gate.sh` pass.
-   - Give the reviewer subagent the goal and the FULL output of `scripts/pr-diff.sh`.
+   - Run the /review skill (Skill tool) with the goal as its focus, for example `/review behavior-preserving refactor: split invoice.ts`. Fix blocker and major findings.
    - Report: what got simpler (with the numbers), the verification output, bugs found but not fixed.

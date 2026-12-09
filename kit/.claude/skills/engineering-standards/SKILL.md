@@ -1,6 +1,7 @@
 ---
 name: engineering-standards
 description: The complete engineering standard for this project (S1–S32). Use when planning, reviewing, or judging whether code meets expert human quality. Preloaded into the plan-critic and reviewer agents.
+user-invocable: false
 ---
 # Engineering standard
 

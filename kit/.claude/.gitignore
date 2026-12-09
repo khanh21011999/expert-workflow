@@ -1,3 +1,5 @@
 .state/
 loop-logs/
 settings.local.json
+worktrees/
+agent-memory-local/

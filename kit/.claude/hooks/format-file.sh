@@ -3,9 +3,11 @@
 # from .claude/quality.conf ({file} = the file's path). Does nothing when it isn't set. Never blocks.
 set -uo pipefail
 
-FILE=$(jq -r '.tool_input.file_path // empty')
+INPUT=$(cat)
+FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty')
 if [ -z "$FILE" ] || [ ! -f "$FILE" ]; then exit 0; fi
-cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+# Run from the checkout that holds the file (a worktree, for background sessions and isolated subagents).
+cd "$(dirname "$FILE")" 2>/dev/null && cd "$(git rev-parse --show-toplevel 2>/dev/null || echo "${CLAUDE_PROJECT_DIR:-.}")" || exit 0
 
 FORMAT_COMMAND=""
 [ -f .claude/quality.conf ] && . .claude/quality.conf

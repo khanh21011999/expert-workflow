@@ -1,6 +1,7 @@
 ---
 name: setup-quality
 description: Inspect this project and fill .claude/quality.conf, the linter's anti-slop rules, the architecture rules, the CI setup and the CLAUDE.md commands for its language and tools. Run once per project, and again when the stack changes.
+argument-hint: "[extra instructions]"
 disable-model-invocation: true
 ---
 Set up the quality tooling and project-specific instructions for this project. Extra instructions: $ARGUMENTS
@@ -30,7 +31,7 @@ Goal: every field in .claude/quality.conf holds a command that really works in t
    - Architecture rules for the layers you found.
    The files in examples/ show starting points for common stacks (ESLint, Ruff, golangci-lint, dependency-cruiser, import-linter) and examples/stacks.md lists typical commands. Adapt them; don't copy blindly. For other languages, use that ecosystem's standard tools for the same checks.
 
-   Show the proposal as a table: field → value → tool → new dependency? Then end with `NEEDS_INPUT:` and wait for my approval.
+   Show the proposal as a table: field → value → tool → new dependency? Then ask for approval with AskUserQuestion (apply all / apply without new dependencies / let me change some), or end with `NEEDS_INPUT:` and wait where that tool isn't available.
 
 4. Apply (after approval)
    - Install the approved dev dependencies with the package manager.
