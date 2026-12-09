@@ -9,7 +9,7 @@ Release: $ARGUMENTS
 You own the change until it is verified in production. Every deploy or rollback command needs my explicit confirmation.
 
 1. Before release
-   - Read the spec's "Rollout and rollback" section and CLAUDE.md's deploy instructions. If either is missing, stop with `NEEDS_INPUT:`.
+   - Read the spec's "Rollout and rollback" section and AGENTS.md's deploy instructions. If either is missing, stop with `NEEDS_INPUT:`.
    - Confirm: the PR is merged, CI is green on the release commit, migrations are ordered and reversible, feature flags are in their starting state, the rollback steps are written down.
    - Write the release note (CHANGELOG entry if not already there).
 

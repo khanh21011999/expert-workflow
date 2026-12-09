@@ -23,6 +23,6 @@ For a refactor across many modules or with public API changes, stop and suggest 
    - Do not delete or loosen assertions; the reviewer treats weakened tests as a blocker.
 
 5. Verify and report
-   - The Checks command from CLAUDE.md passes. Keep the output for the report.
+   - The Checks command from AGENTS.md passes. Keep the output for the report.
    - Run the /spec-review skill (Skill tool) with the goal as its focus, for example `/spec-review behavior-preserving refactor: split invoice.ts`. Fix blocker and major findings.
    - Report: what got simpler (with the numbers), the verification output, bugs found but not fixed.

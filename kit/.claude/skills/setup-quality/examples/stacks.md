@@ -1,6 +1,6 @@
 # Typical quality commands by stack
 
-Starting points only. /setup-quality must check each command works in the actual repository and prefer the tools the project already uses. The Checks and Full checks lines in CLAUDE.md chain these (`&&`); the Full checks are what CI runs. For a secrets scan of the whole repository, run gitleaks with `gitleaks dir --no-banner --redact .` (gitleaks 8.19+; older: `gitleaks detect --no-git --source .`).
+Starting points only. /setup-quality must check each command works in the actual repository and prefer the tools the project already uses. The Checks and Full checks lines in AGENTS.md chain these (`&&`); the Full checks are what CI runs. For a secrets scan of the whole repository, run gitleaks with `gitleaks dir --no-banner --redact .` (gitleaks 8.19+; older: `gitleaks detect --no-git --source .`).
 
 ## TypeScript / JavaScript (pnpm shown; swap for npm, yarn or bun)
 

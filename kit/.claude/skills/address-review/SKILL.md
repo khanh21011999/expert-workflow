@@ -18,7 +18,7 @@ Address the review on the current pull request. Extra instructions: $ARGUMENTS
 
 3. Fix
    - One commit per logical fix, message referencing the comment.
-   - Run the Checks command from CLAUDE.md. Run /spec-review if the fixes are more than trivial.
+   - Run the Checks command from AGENTS.md. Run /spec-review if the fixes are more than trivial.
 
 4. Reply and push
    - Show me the planned replies and ask with AskUserQuestion whether to send them as written, then push (I will confirm) and reply to each comment with what changed or why not: `gh pr comment` or the review-comment reply API.

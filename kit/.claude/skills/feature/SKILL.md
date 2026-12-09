@@ -8,7 +8,7 @@ Implement the approved spec. Extra instructions: $ARGUMENTS
 
 0. Check the spec
    - Read .claude/.state/active-spec and the spec it names. Build only a spec whose first line is `Status: approved`. If there is none, stop and tell me to run /spec first (or /bugfix for a bug), and end with `NEEDS_INPUT:`.
-   - Read CLAUDE.md and the whole spec before writing anything. The spec is the contract: build what it says, nothing more.
+   - Read AGENTS.md and the whole spec before writing anything. The spec is the contract: build what it says, nothing more.
    - Make sure you are on the feature branch, not the base branch.
    - If the spec splits delivery into several PRs, implement only the next PR's scope.
 
@@ -25,8 +25,8 @@ Implement the approved spec. Extra instructions: $ARGUMENTS
    - If the spec turns out to be wrong or incomplete, stop and ask me with AskUserQuestion (options: change the spec and re-approve, or a concrete workaround within it), or end with `NEEDS_INPUT:` where that tool isn't available. Do not change the approved spec yourself.
 
 4. Verify
-   - Run the Checks command, then the Full checks command from CLAUDE.md, and keep their output for the report.
-   - Pull request size: `.claude/hooks/track-changes.sh size` prints the changed lines (lock files not counted). Over the limit in CLAUDE.md: stop and propose how to split it.
+   - Run the Checks command, then the Full checks command from AGENTS.md, and keep their output for the report.
+   - Pull request size: `.claude/hooks/track-changes.sh size` prints the changed lines (lock files not counted). Over the limit in AGENTS.md: stop and propose how to split it.
    - Docs: if public API files changed, the README, API docs or CHANGELOG changed too.
    - Run the app or the affected flow if possible.
    - Read your own full diff: `.claude/hooks/track-changes.sh branch` (the whole pull request). Remove anything the spec did not ask for.

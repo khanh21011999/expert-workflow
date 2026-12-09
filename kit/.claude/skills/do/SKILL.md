@@ -12,10 +12,10 @@ You pick the workflow for this request and follow it exactly. The user remembers
 
 ```!
 echo "Branch: $(git branch --show-current 2>/dev/null || echo detached)"
-echo "Base branch: $(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo 'unknown (see CLAUDE.md)')"
+echo "Base branch: $(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo 'unknown (see AGENTS.md)')"
 s=$(cat .claude/.state/active-spec 2>/dev/null); if [ -n "$s" ] && [ -f "$s" ]; then echo "Active spec: $s ($(grep -m1 -i '^Status:' "$s"))"; else echo "Active spec: none"; fi
-grep -q '<FILL: command' CLAUDE.md 2>/dev/null && echo "Setup: the Commands in CLAUDE.md are not filled in yet"
-grep -c '<FILL' CLAUDE.md 2>/dev/null | sed 's/^/Unfilled CLAUDE.md lines: /'
+grep -q '<FILL: command' AGENTS.md 2>/dev/null && echo "Setup: the Commands in AGENTS.md are not filled in yet"
+grep -c '<FILL' AGENTS.md 2>/dev/null | sed 's/^/Unfilled AGENTS.md lines: /'
 echo "Changed this session: $(.claude/hooks/track-changes.sh files 2>/dev/null | wc -l | tr -d ' ') files"
 echo "Uncommitted files: $(git status --short 2>/dev/null | wc -l | tr -d ' ')"
 git log --oneline -5 2>/dev/null
@@ -25,7 +25,7 @@ gh pr view --json number,state,reviewDecision,url 2>/dev/null || echo "Pull requ
 ## If the request is empty: say where things stand and what to type next
 
 Reply in at most six lines: where things stand, then the exact next thing to type. Pick the first that applies:
-1. The Commands in CLAUDE.md aren't filled in → `/setup-quality`
+1. The Commands in AGENTS.md aren't filled in → `/setup-quality`
 2. On the base branch with nothing in progress → `/do <describe what you want>`, with two short examples
 3. Draft spec → "Run `/spec` again to finish and approve it"
 4. Approved spec, work not finished → `/do build it` (or, to let it run on its own here: `/goal every acceptance criterion in <spec> has a passing test and the Full checks pass`)
@@ -49,7 +49,7 @@ Pick the first row that fits.
 | "Can we…", "would X work", "is it fast enough": a question only an experiment answers | spike |
 | "Review this", "is this good" | spec-review (run the /spec-review skill) |
 | "Check the plan", "critique the spec" | critique (run the /critique skill) |
-| Open or update a pull request, "ship it", "I'm done" | ship: run the Full checks from CLAUDE.md and `.claude/hooks/track-changes.sh size` (stop if over the limit), then run Claude Code's built-in /ship skill with the Skill tool; if it can't be run that way, tell me to type `/ship` |
+| Open or update a pull request, "ship it", "I'm done" | ship: run the Full checks from AGENTS.md and `.claude/hooks/track-changes.sh size` (stop if over the limit), then run Claude Code's built-in /ship skill with the Skill tool; if it can't be run that way, tell me to type `/ship` |
 | Review comments on the open pull request | address-review |
 | Deploy, release, or roll back, asked for explicitly | release |
 | "Remember this", "don't do that again", a correction to keep | learn |

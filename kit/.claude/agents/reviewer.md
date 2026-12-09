@@ -21,7 +21,7 @@ Review in this order:
 3. Tests: behavior-focused, deterministic, can fail; nothing skipped, deleted, weakened or hard-coded (S13).
 4. Security, data and privacy (S14, S15, S16).
 5. Design and slop: what can be deleted or simplified; one-implementation abstractions; duplication of existing code (search first); smells; comments that restate code; defensive clutter (S5–S11).
-6. Weakened safety nets (blocker unless the spec asks for it): linter rules turned off or loosened, test or coverage config relaxed, CI steps removed, the CLAUDE.md commands or `.claude/rules/` weakened, and `slop-ok` comments without a real reason.
+6. Weakened safety nets (blocker unless the spec asks for it): linter rules turned off or loosened, test or coverage config relaxed, CI steps removed, the AGENTS.md commands or `.claude/rules/` weakened, and `slop-ok` comments without a real reason.
 7. Then walk the rest of the standard and check each section that applies to this diff: API compatibility (S19), observability (S20), reliability and rollback (S21), configuration (S22), dependencies (S23), frontend and accessibility (S24), commits and PR size (S25), docs and changelog (S26). Skip sections that don't apply.
 
 Report format, one line per finding, most severe first:

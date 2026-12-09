@@ -26,7 +26,7 @@ Filled by /setup-quality, which runs each one to confirm it works.
 - <FILL: Patterns NOT to copy, e.g. src/legacy/>
 
 # How to work here
-Work the way a senior engineer on this team would. The full standard is the engineering-standards skill (S1–S32); the reviewers apply all of it.
+Work the way a senior engineer on this team would. The full standard is .claude/skills/engineering-standards/SKILL.md (S1–S32); the reviewers apply all of it. This file is shared by every coding agent; the slash commands and tools named below are Claude Code's.
 - Instruction priority: my explicit instruction → the approved spec → this file and .claude/rules → existing code conventions → the engineering standard. When they conflict, ask.
 - When I ask for work without a slash command, choose and follow a workflow exactly as .claude/skills/do/SKILL.md describes, and say which one you chose.
 - Features and larger changes start with /spec, which works in plan mode: nothing is edited until I approve the plan. The approved spec (specs/<name>.md, `Status: approved`) is the contract; don't change it without asking me.
@@ -35,6 +35,8 @@ Work the way a senior engineer on this team would. The full standard is the engi
 - On long tasks keep specs/<name>.progress.md current and re-read it when you resume.
 - Read the code around a change and follow its patterns. Search for an existing helper before writing one.
 - Change only what the task needs. Update every caller, test, doc and config a change affects.
+- Keep the diff to the task: don't reformat, rename or reorder code you didn't need to touch, and edit files rather than rewriting them whole.
+- Never present a stub, mock or fake as a working implementation; say plainly what isn't real yet.
 - Only use library APIs you have confirmed exist in the installed version.
 - Never skip, delete or weaken a test to make it pass. Fix the code.
 - Ask before: new dependencies, schema changes, public API changes, deleting files, anything irreversible.

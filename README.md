@@ -7,7 +7,7 @@ A Claude Code plugin that makes Claude work the way a senior engineer works, and
 Once a project is set up, Claude:
 
 - **plans before it codes.** `/spec` works in Claude Code's plan mode, where nothing can be edited, and the spec is written only after you approve the plan.
-- **checks its work with your project's own tools.** Your typecheck, linter, tests, coverage, secrets scan and dependency audit, listed in `CLAUDE.md` and run the same way in CI.
+- **checks its work with your project's own tools.** Your typecheck, linter, tests, coverage, secrets scan and dependency audit, listed in `AGENTS.md` and run the same way in CI.
 - **is reviewed by someone who didn't write the code.** Read-only reviewer subagents check the whole pull request against your spec and a 32-section engineering standard. Claude Code's own `/code-review`, `/simplify` and `/security-review` add their checks on top.
 - **can't call it done without evidence.** A built-in prompt hook reads Claude's final message and sends it back to work if it claims success without passing checks, or with skipped tests or placeholders.
 - **works on a branch in small, reviewed pull requests,** and you merge.
@@ -56,7 +56,7 @@ claude plugin install expert-workflow@anti-slop
 
 If adding the marketplace fails on authentication (a private repository), run `export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` and try again.
 
-**Requirements:** git 2.23 or later, bash and `jq`, on macOS, Linux or WSL2.
+**Requirements:** Claude Code v2.1.277 or later (it reads `AGENTS.md`), git 2.23 or later, bash and `jq`, on macOS, Linux or WSL2.
 
 ### 2. Set up a project (once per project)
 
@@ -70,9 +70,9 @@ Claude then:
 
 1. **Branches.** Creates `chore/expert-workflow`, so the setup is its own reviewable change.
 2. **Asks two questions.** Whether to show the workflow status line, and whether to turn on Claude Code's sandbox. Both are personal settings.
-3. **Installs.** Copies the kit without overwriting your files; your `.claude/settings.json` and `CLAUDE.md` are merged, not replaced.
+3. **Installs.** Copies the kit without overwriting your files; your `.claude/settings.json` and `AGENTS.md` are merged, not replaced.
 4. **Sets up your quality tools.** Reads the project, then proposes the commands (checks, full checks, format), the anti-slop linter rules, architecture rules and CI steps. **Every command is run once before it's written down.** You approve the proposal.
-5. **Drafts `CLAUDE.md`.** Project, architecture and conventions, with anything inferred marked for you to confirm.
+5. **Drafts `AGENTS.md`.** Project, architecture and conventions, with anything inferred marked for you to confirm.
 6. **Commits** the setup as one change, and suggests protecting your base branch on GitHub.
 
 Then restart Claude Code so the session tracker and the finish check load.
@@ -114,7 +114,7 @@ flowchart TD
     W --> I["/feature<br/>acceptance tests first,<br/>small commits, progress notes"]
     F --> K
     R --> K
-    I --> K["Run the Checks from CLAUDE.md"]
+    I --> K["Run the Checks from AGENTS.md"]
     K -->|fail| I
     K -->|pass| RV["/spec-review<br/>reviewer subagent, whole PR"]
     RV -->|blocker or major| I
@@ -135,7 +135,7 @@ flowchart LR
     end
     E --> PR1{"Permission rules"}
     PR1 -->|secrets, kit files, settings| BL1[Denied]
-    PR1 -->|CLAUDE.md, CI workflows| ASK1[Asks you]
+    PR1 -->|AGENTS.md, CI workflows| ASK1[Asks you]
     PR1 -->|in plan mode| BL2[Not allowed until you approve]
     X --> PR2{"Permission rules + sandbox"}
     PR2 -->|force push, --no-verify| BL3[Denied]
@@ -153,7 +153,7 @@ flowchart LR
 
 | Step | What happens | Command | Who decides |
 | --- | --- | --- | --- |
-| **1. Explore** | Claude reads the code before writing anything. Give it what it can't see: tickets, logs, screenshots, constraints. | plain prompt | `CLAUDE.md` |
+| **1. Explore** | Claude reads the code before writing anything. Give it what it can't see: tickets, logs, screenshots, constraints. | plain prompt | `AGENTS.md` |
 | **2. Plan** | In plan mode (no edits possible), Claude asks what it can't infer, researches callers, helpers and installed library versions with parallel Explore subagents, and drafts a spec from the template: acceptance criteria, design, edge cases, non-functional requirements, PR plan, rollback. | `/spec` or `/do <feature>` | Claude |
 | **3. Critique** | The read-only plan-critic attacks the draft: what to cut, simpler designs, untestable criteria, broken callers, missing edge cases. | automatic in `/spec` | `plan-critic` |
 | **4. Approve** | Claude shows the plan with Claude Code's plan approval. You approve it or say what to change. Only then is the spec written, as `Status: approved`. | plan approval | **You** |
@@ -176,7 +176,7 @@ You only need `/do`. The others are there when you want to pick the workflow you
 | --- | --- |
 | `/do <request>` | **The one to remember.** Chooses the workflow, says which and why, then follows it. Alone: where things stand and the next thing to type. `… in the background` starts a separate session |
 | `/expert-workflow:init` | Installs or upgrades the workflow in a project |
-| `/setup-quality` | Sets up the project's quality tools and the Commands in `CLAUDE.md`, running each one; rerun after a stack change |
+| `/setup-quality` | Sets up the project's quality tools and the Commands in `AGENTS.md`, running each one; rerun after a stack change |
 | `/spec <what and why>` | Plan mode → questions → research → spec draft → `/critique` → your approval → spec written |
 | `/feature` | Build the approved spec: acceptance tests first, small commits, checks, up to 3 review rounds, a criterion-to-test report |
 | `/bugfix <symptom>` | Branch → failing test that reproduces it → root cause → smallest fix → review |
@@ -186,7 +186,7 @@ You only need `/do`. The others are there when you want to pick the workflow you
 | `/critique [spec]` | The plan-critic subagent on a draft or the active spec; waits for the verdict |
 | `/address-review` | Answers every PR comment: fixes it or explains why not; asks before sending replies |
 | `/release` | Pre-release checks, deploy and rollback only after you choose to, verification in production |
-| `/learn <correction>` | Turns a mistake into one rule in the right place: `CLAUDE.md`, a rule file, a permission rule or a linter rule |
+| `/learn <correction>` | Turns a mistake into one rule in the right place: `AGENTS.md`, a rule file, a permission rule or a linter rule |
 
 Claude Code's own commands fit around these; the kit uses them instead of making its own:
 
@@ -230,7 +230,7 @@ No single layer is enough; together they cover each other's gaps.
 
 | Layer | What it does | Built from |
 | --- | --- | --- |
-| **Instructions** | `CLAUDE.md` (how to work, definition of done), area rules in `.claude/rules/` loaded by path, and the 32-section standard | Claude Code memory and skills |
+| **Instructions** | `AGENTS.md` (how to work, definition of done), area rules in `.claude/rules/` loaded by path, and the 32-section standard | Claude Code memory and skills |
 | **Approved plans** | `/spec` runs in plan mode, where edits aren't possible; you approve the plan before the spec exists | Plan mode |
 | **Your project's tools** | Typecheck, linter with anti-slop rules (no debug output, no TODOs, no skipped tests, no blanket suppressions, complexity limits), tests with changed-line coverage, secrets scan, dependency audit, architecture rules | Your toolchain, set up and verified by `/setup-quality` |
 | **Independent review** | Read-only reviewers who didn't write the code: `/critique` and `/spec-review` against your spec and standard; Claude Code's `/code-review`, `/simplify` and `/security-review`; the Claude PR review in CI | Subagents, built-in commands, GitHub Actions |
@@ -345,7 +345,8 @@ Plus the ISO/IEC 25010 quality attributes and an expert mindset. Design and simp
 
 | Path | Purpose | Owned by |
 | --- | --- | --- |
-| `CLAUDE.md` | Project facts, the Commands, how to work, definition of done; merged into yours | You |
+| `AGENTS.md` | Project facts, the Commands, how to work, definition of done; merged into yours. Read by Claude Code and other coding agents | You |
+| `CLAUDE.md` | Only if you already have one: the installer adds an `@AGENTS.md` import to it, because Claude Code reads `AGENTS.md` by itself only when there's no `CLAUDE.md` | You |
 | `.claude/settings.json` | Permission rules, the session tracker and the finish check; merged into yours | You |
 | `.claude/settings.local.json` | Status line and sandbox, if you chose them (personal, not committed) | You |
 | `.claude/rules/*.md` | Area rules loaded per path (API, frontend, database, testing, security) | You |
@@ -369,7 +370,8 @@ Then run `/expert-workflow:init` in each project. It replaces only the kit's own
 
 **From version 1** (the one with guard scripts), the upgrade also:
 - removes the old scripts (`scripts/*.sh`, the guard hooks and `lib.sh`) and their hook entries and permission rules from `settings.json`;
-- moves the commands from `.claude/quality.conf` into the Commands section of `CLAUDE.md`, then deletes it;
+- renames a `CLAUDE.md` that an earlier kit version created to `AGENTS.md`;
+- moves the commands from `.claude/quality.conf` into the Commands section of `AGENTS.md`, then deletes it;
 - removes the old kit `/plan`, `/review`, `/ship` and `/deep-review` (a skill of your own with one of those names is kept);
 - offers to replace the old lines in your "How to work here" section.
 
@@ -388,7 +390,8 @@ Without the plugin, from a clone of this repository: `./install.sh /path/to/proj
 | A question from Claude never closes | Questions wait for your answer. Set `askUserQuestionTimeout` (for example `5m`) in `/config` to let Claude carry on |
 | Too many permission prompts | Run `/fewer-permission-prompts`, or allow your test commands in `.claude/settings.local.json` |
 | The sandbox blocks a command that needs the network | Approve it when asked, or adjust the sandbox settings with `/sandbox` |
-| Claude ignores a rule | Check `/context`; shorten `CLAUDE.md`; turn a no-exceptions rule into a permission rule or a linter rule |
+| Claude doesn't seem to know the project's instructions | Claude Code reads `AGENTS.md` by itself from v2.1.277, and only when there's no `CLAUDE.md`. Update Claude Code, or make sure `CLAUDE.md` contains the line `@AGENTS.md` (the installer adds it) |
+| Claude ignores a rule | Check `/context`; shorten `AGENTS.md`; turn a no-exceptions rule into a permission rule or a linter rule |
 | Marketplace add fails on a private repo | `export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` and make sure your git login can read the repo |
 
 ---

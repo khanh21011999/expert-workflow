@@ -22,5 +22,5 @@ if [ -n "$s" ] && [ -f "$s" ]; then echo "Path: $s"; echo; cat "$s"; else echo "
 ## Project context
 
 ```!
-sed -n '1,80p' CLAUDE.md 2>/dev/null || true
+sed -n '1,80p' AGENTS.md 2>/dev/null || true
 ```

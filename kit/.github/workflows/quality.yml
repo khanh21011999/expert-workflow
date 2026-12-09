@@ -11,7 +11,7 @@ on:
     - cron: "0 3 * * 1"   # weekly mutation run
 
 # /setup-quality fills the steps marked SETUP for this project's stack: the toolchain, the dependency
-# install, and the Full checks command from CLAUDE.md, so CI checks exactly what Claude checks locally.
+# install, and the Full checks command from AGENTS.md, so CI checks exactly what Claude checks locally.
 jobs:
   checks:
     if: github.event_name != 'schedule'
@@ -30,9 +30,9 @@ jobs:
       # ---- END SETUP ----
 
       - name: Full checks
-        # SETUP: replace with the Full checks command from CLAUDE.md.
+        # SETUP: replace with the Full checks command from AGENTS.md.
         run: |
-          echo "Not set up yet: run /setup-quality, which puts the Full checks command from CLAUDE.md here." >&2
+          echo "Not set up yet: run /setup-quality, which puts the Full checks command from AGENTS.md here." >&2
           exit 1
 
   mutation:

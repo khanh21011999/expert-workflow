@@ -27,6 +27,7 @@
       "Bash(* --no-verify)"
     ],
     "ask": [
+      "Edit(./AGENTS.md)",
       "Edit(./CLAUDE.md)",
       "Edit(./.github/workflows/**)",
       "Bash(git push *)",
@@ -58,7 +59,7 @@
         "hooks": [
           {
             "type": "prompt",
-            "prompt": "You decide whether Claude may end its turn in a software project that follows an expert engineering workflow. The hook input is: $ARGUMENTS\n\nRead last_assistant_message.\n\nAnswer {\"ok\": true} when any of these holds:\n- The message asks the user a question, waits for a decision, or has a line starting NEEDS_INPUT:.\n- The turn answered a question, explained, researched or planned, and does not say that code or project files were changed.\n- The message reports that the project's checks (its tests, plus lint and typecheck where the project has them) ran after the last change and passed, naming the commands and their results.\n\nAnswer {\"ok\": false, \"reason\": \"...\"} when the message says code was changed or the work is done, but:\n- no checks ran after the last change, or they failed, or some were skipped;\n- tests were skipped, deleted, weakened, or made to pass by hard-coding;\n- delivered work still has placeholders, TODOs, stubs or \"rest of the code\";\n- it claims success with adjectives instead of evidence.\nThe reason must tell Claude exactly what to do next: for example, run the checks listed in CLAUDE.md and show their output, or end with NEEDS_INPUT: if it is blocked.\n\nWhen unsure, answer {\"ok\": true}. This check must never trap Claude in a loop."
+            "prompt": "You decide whether Claude may end its turn in a software project that follows an expert engineering workflow. The hook input is: $ARGUMENTS\n\nRead last_assistant_message.\n\nAnswer {\"ok\": true} when any of these holds:\n- The message asks the user a question, waits for a decision, or has a line starting NEEDS_INPUT:.\n- The turn answered a question, explained, researched or planned, and does not say that code or project files were changed.\n- The message reports that the project's checks (its tests, plus lint and typecheck where the project has them) ran after the last change and passed, naming the commands and their results.\n\nAnswer {\"ok\": false, \"reason\": \"...\"} when the message says code was changed or the work is done, but:\n- no checks ran after the last change, or they failed, or some were skipped;\n- tests were skipped, deleted, weakened, or made to pass by hard-coding;\n- delivered work still has placeholders, TODOs, stubs or \"rest of the code\";\n- it claims success with adjectives instead of evidence.\nThe reason must tell Claude exactly what to do next: for example, run the checks listed in AGENTS.md and show their output, or end with NEEDS_INPUT: if it is blocked.\n\nWhen unsure, answer {\"ok\": true}. This check must never trap Claude in a loop."
           }
         ]
       }

@@ -16,7 +16,7 @@ Apply judgment. A rule that clearly doesn't fit the situation can be broken, but
 2. Understand the business purpose, not just the technical request. Restate the task.
 3. Ask when requirements are unclear or conflict; don't guess on decisions that are expensive to undo.
 4. Check which libraries and versions the project already uses before adding or calling anything.
-5. Instruction priority: the user's explicit instruction for this task → the approved spec → project rules (CLAUDE.md, .claude/rules) → existing codebase conventions → this standard → general best practice. When two conflict, ask instead of choosing silently.
+5. Instruction priority: the user's explicit instruction for this task → the approved spec → project rules (AGENTS.md, .claude/rules) → existing codebase conventions → this standard → general best practice. When two conflict, ask instead of choosing silently.
 
 ### S2 Plan before coding
 1. Non-trivial work starts with a written plan: files, approach, edge cases, tests, risks.
@@ -80,6 +80,9 @@ Long methods; god classes; duplicate code; long parameter lists; boolean flag pa
 6. Verbose code where a simple version works.
 7. Code that only works for the example input.
 8. Agreeing with a bad request to please the user (push back and explain).
+9. Diff noise: reformatting, renaming or reordering code the task didn't need to touch; rewriting a whole file when an edit would do.
+10. Stubs, mocks or fakes presented as a working implementation.
+11. Dependencies added that nobody asked for, when the standard library or an existing dependency does the job.
 
 ### S10 Types and contracts
 1. Strong types; no `any`, untyped dicts, or casts that silence the checker.

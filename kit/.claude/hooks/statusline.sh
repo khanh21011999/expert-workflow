@@ -22,7 +22,7 @@ if [ -n "$spec" ] && [ -f "$spec" ]; then
   line="$line · spec $(basename "$spec" .md): ${status:-unknown}"
 fi
 
-if grep -q '<FILL: command' CLAUDE.md 2>/dev/null; then next="/setup-quality"
+if grep -q '<FILL: command' AGENTS.md 2>/dev/null; then next="/setup-quality"
 elif [ "$branch" = "$base" ] || [ "$branch" = detached ]; then next="/do <what you want>"
 elif [ "$status" = approved ]; then next="/do build it  ·  /do ship it"
 elif [ "${changed:-0}" -gt 0 ]; then next="/spec-review  ·  /do ship it"

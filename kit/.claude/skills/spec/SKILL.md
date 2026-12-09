@@ -25,7 +25,7 @@ You are only planning. Work in plan mode, so nothing can be edited until I appro
    - Acceptance criteria: observable Given/When/Then, each mapped to a test in the test plan.
    - Design: the simplest one that meets every criterion. Say what you deliberately left out.
    - Non-functional requirements: fill every line or write "Not applicable: <reason>". Use the engineering-standards skill for what each covers.
-   - Delivery: if the change will exceed the pull request size limit in CLAUDE.md, split it into a sequence of small PRs, each shippable on its own.
+   - Delivery: if the change will exceed the pull request size limit in AGENTS.md, split it into a sequence of small PRs, each shippable on its own.
    - Tasks: small and ordered, each with a check that passes.
 
 4. Get the plan attacked

@@ -2,7 +2,7 @@
   "name": "expert-workflow",
   "displayName": "Expert Workflow (anti-slop)",
   "description": "Make Claude Code work like a senior engineer: plan in plan mode with your approval, the project's own tools for quality, independent subagent review, small PRs, and one tracker of what each session changed. Run /expert-workflow:init in a project to set it up.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": {
     "name": "khanh21011999",
     "url": "https://github.com/khanh21011999"

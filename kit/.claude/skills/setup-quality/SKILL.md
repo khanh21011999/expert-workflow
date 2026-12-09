@@ -1,12 +1,12 @@
 ---
 name: setup-quality
-description: Inspect this project and set up its real quality tools - the CLAUDE.md commands, linter anti-slop rules, architecture rules and CI - for its language and stack, running every command once to prove it works. Run once per project, and again when the stack changes.
+description: Inspect this project and set up its real quality tools - the AGENTS.md commands, linter anti-slop rules, architecture rules and CI - for its language and stack, running every command once to prove it works. Run once per project, and again when the stack changes.
 argument-hint: "[extra instructions]"
 disable-model-invocation: true
 ---
 Set up the quality tooling and project-specific instructions for this project. Extra instructions: $ARGUMENTS
 
-Goal: the project's own tools check quality (its typechecker, linter, tests, coverage, secrets scanner, dependency audit, architecture rules), the Commands section of CLAUDE.md says exactly how to run them, and CI runs the same thing. Prefer the tools the team already uses. Nothing is guessed: every command is run once before it is written down.
+Goal: the project's own tools check quality (its typechecker, linter, tests, coverage, secrets scanner, dependency audit, architecture rules), the Commands section of AGENTS.md says exactly how to run them, and CI runs the same thing. Prefer the tools the team already uses. Nothing is guessed: every command is run once before it is written down.
 
 1. Branch
    - If you are on the base branch, `git switch -c chore/setup-quality`.
@@ -35,8 +35,8 @@ Goal: the project's own tools check quality (its typechecker, linter, tests, cov
    - Install the approved dev dependencies with the package manager.
    - Add the linter rules to the existing linter config, and the architecture config.
    - Run every command once. If the existing code fails a new rule, don't fix the code in this change: either set the rule to warn for now, or scope it to new code, and list the baseline violations for me as follow-up work.
-   - Fill the Commands section of CLAUDE.md (I approve the edit).
-   - Draft the rest of CLAUDE.md from what you found: Project line, Architecture (layers, where new code goes, import rules), Conventions (error helper, logger, data types, patterns not to copy) and Gotchas. Mark anything you inferred rather than read with "(inferred, please confirm)" and list those for me. Leave a <FILL: ...> line where you could not find the answer.
+   - Fill the Commands section of AGENTS.md (I approve the edit).
+   - Draft the rest of AGENTS.md from what you found: Project line, Architecture (layers, where new code goes, import rules), Conventions (error helper, logger, data types, patterns not to copy) and Gotchas. Mark anything you inferred rather than read with "(inferred, please confirm)" and list those for me. Leave a <FILL: ...> line where you could not find the answer.
    - Adapt .claude/rules/: change each file's `paths:` globs to this project's real folders, delete rule files for areas the project doesn't have (for example frontend.md in a backend-only service), and replace generic lines with the project's actual libraries (for example the real validation or ORM library).
    - Fill .github/workflows/quality.yml: the toolchain and dependency install steps for this stack, the Full checks command, and the mutation command for the weekly job (or delete that job).
 

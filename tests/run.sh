@@ -46,7 +46,7 @@ echo "status line"
 repo; start s2
 line=$(printf '{"workspace":{"current_dir":"%s"}}' "$PWD" | .claude/hooks/statusline.sh)
 check "fresh project points at setup" "⎇ main · next: /setup-quality" "$line"
-sed -i.bak 's/<FILL: command[^>]*>/true/g' CLAUDE.md && rm -f CLAUDE.md.bak
+sed -i.bak 's/<FILL: command[^>]*>/true/g' AGENTS.md && rm -f AGENTS.md.bak
 git switch -qc feat/y; echo x >> src/a.txt
 mkdir -p specs .claude/.state; printf 'Status: approved (2026-12-09)\n# Y\n' > specs/y.md; echo specs/y.md > .claude/.state/active-spec
 line=$(printf '{"workspace":{"current_dir":"%s"}}' "$PWD" | .claude/hooks/statusline.sh)
@@ -56,6 +56,12 @@ echo "installer"
 repo
 check "second install changes nothing" "" "$("$REPO/install.sh" "$PWD" >/dev/null; git status --porcelain -- . ':!notes.txt')"
 check "hooks: tracker and the finish prompt" "SessionStart:command Stop:prompt" "$(jq -r '.hooks | to_entries[] | "\(.key):\(.value[0].hooks[0].type)"' .claude/settings.json | tr '\n' ' ' | sed 's/ $//')"
+check "a fresh install writes AGENTS.md and no CLAUDE.md" "AGENTS.md:yes CLAUDE.md:no" "AGENTS.md:$([ -f AGENTS.md ] && echo yes || echo no) CLAUDE.md:$([ -f CLAUDE.md ] && echo yes || echo no)"
+d=$(mktemp -d "$TMP/c.XXXX"); ( cd "$d" && git init -q && printf '# Our notes\nUse tabs.\n' > CLAUDE.md && "$REPO/install.sh" "$d" >/dev/null && "$REPO/install.sh" "$d" >/dev/null )
+check "a team's own CLAUDE.md is kept and imports AGENTS.md once" "Use tabs. 1" "$(grep -c 'Use tabs.' "$d/CLAUDE.md" | sed 's/1/Use tabs./') $(grep -cx '@AGENTS.md' "$d/CLAUDE.md")"
+d=$(mktemp -d "$TMP/m.XXXX"); ( cd "$d" && git init -q && git config user.email t@example.com && git config user.name Test && git config commit.gpgsign false \
+  && sed 's/AGENTS\.md/CLAUDE.md/g' "$REPO/kit/AGENTS.md" > CLAUDE.md && git add CLAUDE.md && git commit -qm old && "$REPO/install.sh" "$d" --upgrade >/dev/null )
+check "a CLAUDE.md from an earlier kit becomes AGENTS.md" "AGENTS.md:yes CLAUDE.md:no mentions:0" "AGENTS.md:$([ -f "$d/AGENTS.md" ] && echo yes || echo no) CLAUDE.md:$([ -f "$d/CLAUDE.md" ] && echo yes || echo no) mentions:$(grep -c 'CLAUDE\.md' "$d/AGENTS.md")"
 mkdir -p .claude/skills/plan .claude/skills/ship .claude/skills/review .claude/workflows
 printf -- '---\nname: plan\ndescription: Research the codebase and write a spec (specs/<name>.md) that meets it\n---\n' > .claude/skills/plan/SKILL.md
 printf -- '---\nname: ship\ndescription: Final checks, clean commits and a small, well-described pull request.\n---\n' > .claude/skills/ship/SKILL.md

@@ -9,8 +9,9 @@
 #   --sandbox     turn on Claude Code's sandbox, which limits what shell commands can write
 #   (both personal: written to .claude/settings.local.json, which is not committed)
 #
-# Your files are never overwritten: CLAUDE.md, .claude/rules/, the templates and the CI workflows are
-# kept, and .claude/settings.json is merged. This script detects nothing and checks nothing: setting up
+# Your files are never overwritten: AGENTS.md, .claude/rules/, the templates and the CI workflows are
+# kept, and .claude/settings.json is merged. Project instructions live in AGENTS.md, which Claude Code and
+# other coding agents read; a CLAUDE.md of yours gets an @AGENTS.md import so Claude Code still reads it. This script detects nothing and checks nothing: setting up
 # the project's quality tools is /setup-quality's job.
 set -uo pipefail
 
@@ -110,11 +111,22 @@ done < "$KIT/.claude/.gitignore"
 grep -qxF 'specs/*.progress.md' .gitignore 2>/dev/null \
   || { printf '\n# Claude workflow kit: working notes\nspecs/*.progress.md\n' >> .gitignore; MERGED+=(".gitignore"); }
 
-# ---- CLAUDE.md: yours is kept; the kit's working rules are added if missing
-if [ ! -f CLAUDE.md ]; then cp "$KIT/CLAUDE.md" CLAUDE.md; ADDED+=("CLAUDE.md")
-elif ! grep -q '^# How to work here' CLAUDE.md; then
-  { echo; sed -n '/^# How to work here/,/^# Gotchas/p' "$KIT/CLAUDE.md" | sed '$d'; } >> CLAUDE.md
-  MERGED+=("CLAUDE.md (added: How to work here, Definition of done)")
+# ---- AGENTS.md: the project's instructions, shared by every coding agent
+# A CLAUDE.md that an earlier version of the kit created becomes AGENTS.md (same content, new name).
+if [ ! -f AGENTS.md ] && [ -f CLAUDE.md ] && grep -q '^# How to work here' CLAUDE.md && grep -q 'engineering-standards' CLAUDE.md; then
+  if git ls-files --error-unmatch CLAUDE.md >/dev/null 2>&1; then git mv CLAUDE.md AGENTS.md; else mv CLAUDE.md AGENTS.md; fi
+  sed -i.bak 's/CLAUDE\.md/AGENTS.md/g' AGENTS.md && rm -f AGENTS.md.bak
+  MERGED+=("CLAUDE.md moved to AGENTS.md")
+fi
+if [ ! -f AGENTS.md ]; then cp "$KIT/AGENTS.md" AGENTS.md; ADDED+=("AGENTS.md")
+elif ! grep -q '^# How to work here' AGENTS.md; then
+  { echo; sed -n '/^# How to work here/,/^# Gotchas/p' "$KIT/AGENTS.md" | sed '$d'; } >> AGENTS.md
+  MERGED+=("AGENTS.md (added: How to work here, Definition of done)")
+fi
+# Claude Code reads AGENTS.md only when there is no CLAUDE.md; next to one, CLAUDE.md must import it.
+if [ -f CLAUDE.md ] && ! grep -qE '^@(\./)?AGENTS\.md[[:space:]]*$' CLAUDE.md; then
+  printf '\n# Project instructions shared with other coding agents\n@AGENTS.md\n' >> CLAUDE.md
+  MERGED+=("CLAUDE.md (imports AGENTS.md)")
 fi
 
 # ---- settings.json: apply the merge computed above
@@ -140,5 +152,5 @@ echo "Installed the workflow kit into $TARGET"
 [ ${#UPDATED[@]} -gt 0 ] && echo "Updated: ${UPDATED[*]}"
 [ ${#REMOVED[@]} -gt 0 ] && echo "Removed (no longer part of the kit): ${REMOVED[*]}"
 [ ${#MERGED[@]} -gt 0 ] && echo "Merged: ${MERGED[*]}"
-[ -f .claude/quality.conf ] && echo "Note: .claude/quality.conf is no longer used. /expert-workflow:init moves its commands into CLAUDE.md; then delete it."
+[ -f .claude/quality.conf ] && echo "Note: .claude/quality.conf is no longer used. /expert-workflow:init moves its commands into AGENTS.md; then delete it."
 echo "Next: restart Claude Code in this project, then run /setup-quality (or let /expert-workflow:init do it)."
