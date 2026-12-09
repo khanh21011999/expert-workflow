@@ -20,7 +20,6 @@
       "Edit(./.claude/hooks/**)",
       "Edit(./.claude/agents/**)",
       "Edit(./.claude/skills/**)",
-      "Edit(./.claude/workflows/**)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(git push --force-with-lease *)",

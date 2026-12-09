@@ -56,6 +56,14 @@ echo "installer"
 repo
 check "second install changes nothing" "" "$("$REPO/install.sh" "$PWD" >/dev/null; git status --porcelain -- . ':!notes.txt')"
 check "hooks: tracker and the finish prompt" "SessionStart:command Stop:prompt" "$(jq -r '.hooks | to_entries[] | "\(.key):\(.value[0].hooks[0].type)"' .claude/settings.json | tr '\n' ' ' | sed 's/ $//')"
+mkdir -p .claude/skills/plan .claude/skills/ship .claude/skills/review .claude/workflows
+printf -- '---\nname: plan\ndescription: Research the codebase and write a spec (specs/<name>.md) that meets it\n---\n' > .claude/skills/plan/SKILL.md
+printf -- '---\nname: ship\ndescription: Final checks, clean commits and a small, well-described pull request.\n---\n' > .claude/skills/ship/SKILL.md
+printf -- '---\nname: review\ndescription: Our team review checklist\n---\n' > .claude/skills/review/SKILL.md
+printf "export const meta = {\n  name: 'deep-review',\n}\n" > .claude/workflows/deep-review.js
+"$REPO/install.sh" "$PWD" --upgrade >/dev/null
+check "upgrade removes the old kit /plan, /ship and /deep-review" "0" "$(ls .claude/skills/plan .claude/skills/ship .claude/workflows 2>/dev/null | wc -l | tr -d ' ')"
+check "upgrade keeps a team's own skill that shares an old name" "1" "$(ls .claude/skills/review/SKILL.md 2>/dev/null | wc -l | tr -d ' ')"
 mkdir -p "$TMP/u" && cd "$TMP/u" && git init -q && mkdir .claude && echo '{bad' > .claude/settings.json
 check "invalid settings stop the install before any change" "1 1" "$("$REPO/install.sh" "$PWD" >/dev/null 2>&1; echo "$? $(find . -path ./.git -prune -o -type f -print | wc -l | tr -d ' ')")"
 

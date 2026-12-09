@@ -1,5 +1,5 @@
 ---
-name: plan
+name: spec
 description: Plan a feature in plan mode - research the codebase, draft a spec that meets the engineering standard, have it critiqued, and get the user's approval before any code is written.
 argument-hint: "<what to build and why, who it's for, constraints>"
 effort: xhigh

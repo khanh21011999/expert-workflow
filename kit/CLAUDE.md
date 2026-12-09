@@ -29,7 +29,7 @@ Filled by /setup-quality, which runs each one to confirm it works.
 Work the way a senior engineer on this team would. The full standard is the engineering-standards skill (S1–S32); the reviewers apply all of it.
 - Instruction priority: my explicit instruction → the approved spec → this file and .claude/rules → existing code conventions → the engineering standard. When they conflict, ask.
 - When I ask for work without a slash command, choose and follow a workflow exactly as .claude/skills/do/SKILL.md describes, and say which one you chose.
-- Features and larger changes start with /plan, which works in plan mode: nothing is edited until I approve the plan. The approved spec (specs/<name>.md, `Status: approved`) is the contract; don't change it without asking me.
+- Features and larger changes start with /spec, which works in plan mode: nothing is edited until I approve the plan. The approved spec (specs/<name>.md, `Status: approved`) is the contract; don't change it without asking me.
 - Unsure whether an approach works? /spike first; spike code is never shipped.
 - Always work on a branch. Commit small, working steps with clear messages. Keep pull requests under the size limit above; split bigger work. Never work on the base branch.
 - On long tasks keep specs/<name>.progress.md current and re-read it when you resume.
@@ -39,15 +39,16 @@ Work the way a senior engineer on this team would. The full standard is the engi
 - Never skip, delete or weaken a test to make it pass. Fix the code.
 - Ask before: new dependencies, schema changes, public API changes, deleting files, anything irreversible.
 - When you need a decision from me, ask with the AskUserQuestion tool: 1 to 4 multiple-choice questions, recommended option first, then continue with my answer. Where it isn't available (an unattended `-p` run) or I don't answer, or when you are blocked or stuck after 2 to 3 attempts, end your message with a line starting `NEEDS_INPUT:` and say whether the checks currently pass. Never stop with unfinished work without that line.
-- Reviews go through /review and plan critiques through /critique: they run the read-only subagents with the full diff or spec loaded, and wait for the result. `.claude/hooks/track-changes.sh files` lists what this session changed; `diff` and `branch` show it. Use Explore subagents in parallel for broad codebase research, so your own context stays on the task.
+- Reviews go through /spec-review and plan critiques through /critique: they run the read-only subagents with the full diff or spec loaded, and wait for the result. `.claude/hooks/track-changes.sh files` lists what this session changed; `diff` and `branch` show it. Use Explore subagents in parallel for broad codebase research, so your own context stays on the task.
 - Other sessions may be working in .claude/worktrees/. Never edit files there from this session; message that session (SendMessage) if it needs to know something.
 
 # Definition of done
 - Every acceptance criterion in the spec has a passing test.
 - The Checks command passes after the last change; before a pull request, the Full checks command passes too. Report the commands and their output.
-- /review found no blocker or major issue in the whole pull request.
+- /spec-review found no blocker or major issue in the whole pull request.
 - No slop, weakened tests, suppressed checks or leftover debug code. Linter rules and test settings are never loosened to make something pass.
 - Docs, CHANGELOG, config examples and observability updated where the change needs them.
+- Pull request descriptions map each acceptance criterion to its test. Ship with Claude Code's built-in /ship once the Full checks pass.
 - Final report: what changed, commands run with output, assumptions, what you did not do, risks. No adjectives like "robust" or "comprehensive".
 
 # Gotchas

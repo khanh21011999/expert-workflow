@@ -6,7 +6,7 @@ disable-model-invocation: true
 ---
 Refactor: $ARGUMENTS
 
-For a refactor across many modules or with public API changes, stop and suggest /plan instead.
+For a refactor across many modules or with public API changes, stop and suggest /spec instead.
 
 1. Branch: if you are on the base branch, `git switch -c refactor/<short-kebab-name>`.
 
@@ -24,5 +24,5 @@ For a refactor across many modules or with public API changes, stop and suggest 
 
 5. Verify and report
    - The Checks command from CLAUDE.md passes. Keep the output for the report.
-   - Run the /review skill (Skill tool) with the goal as its focus, for example `/review behavior-preserving refactor: split invoice.ts`. Fix blocker and major findings.
+   - Run the /spec-review skill (Skill tool) with the goal as its focus, for example `/spec-review behavior-preserving refactor: split invoice.ts`. Fix blocker and major findings.
    - Report: what got simpler (with the numbers), the verification output, bugs found but not fixed.

@@ -12,7 +12,7 @@ The installer and the kit ship with this plugin: `${CLAUDE_PLUGIN_ROOT}/install.
    - Confirm this is a git repository. If not, ask whether to run `git init`.
    - If there are uncommitted changes, list them and ask whether to continue (the setup should be its own change).
    - Create a branch for the setup: `git switch -c chore/expert-workflow` (or reuse it if it exists).
-   - If `.claude/kit-manifest.txt` or `.claude/hooks/` already exists, this is an upgrade: say so, and pass `--upgrade` in the next step. An upgrade replaces only the kit's own files (skills, agents, workflows, its two scripts), removes kit files this version no longer has (including the old guard scripts), and keeps everything the team changed.
+   - If `.claude/kit-manifest.txt` or `.claude/hooks/` already exists, this is an upgrade: say so, and pass `--upgrade` in the next step. An upgrade replaces only the kit's own files (skills, agents, its two scripts), removes kit files this version no longer has (the old guard scripts, and the old /plan, /review, /ship and /deep-review, whose names Claude Code now uses itself), and keeps everything the team changed.
 
 2. Install
    - Ask two questions in one call:
@@ -38,5 +38,5 @@ The installer and the kit ship with this plugin: `${CLAUDE_PLUGIN_ROOT}/install.
    - Summarize what is set up, what is skipped and why, and follow-up work (rules that existing code violates).
    - Tell me to restart Claude Code so the session tracker and the finish check load.
    - Tell me the one command to remember from now on: `/do <what I want>` picks the right workflow, and `/do` alone shows where things stand and what to type next.
-   - Mention the other features: `/review` and `/critique` (subagent reviews that wait for the result), `/deep-review` (several reviewers for large or risky pull requests), background sessions (`/do … in the background`, watched with `claude agents`), and `/goal` for letting an approved spec run to completion.
+   - Mention the other features: `/spec` (plan mode, then the spec), `/spec-review` and `/critique` (subagent reviews against the spec and standard that wait for the result), Claude Code's built-in `/ship`, `/code-review max` or `ultra` for large or risky pull requests, `/simplify` and `/security-review`, background sessions (`/do … in the background`, watched with `claude agents`), and `/goal` for letting an approved spec run to completion.
    - Suggest opening a PR for the setup branch so the team reviews it, and protecting the base branch on GitHub (pull requests required, the "Quality" check green, one approval, no force pushes): that, not a script, is what keeps unreviewed code out of it.

@@ -22,5 +22,5 @@ A spike buys knowledge, not code. Its code is thrown away.
    - Commit the write-up and the prototype on the spike branch so the evidence is kept.
 
 4. Hand over
-   - Summarize the answer and recommendation in a few lines. Ask with AskUserQuestion what to do next (recommended first, usually /plan using the findings; or another spike; or drop the idea), or end with `NEEDS_INPUT:` where that tool isn't available.
+   - Summarize the answer and recommendation in a few lines. Ask with AskUserQuestion what to do next (recommended first, usually /spec using the findings; or another spike; or drop the idea), or end with `NEEDS_INPUT:` where that tool isn't available.
    - Never merge or ship spike code. The real implementation starts fresh from the plan.

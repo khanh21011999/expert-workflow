@@ -1,5 +1,5 @@
 ---
-name: review
+name: spec-review
 description: Independent senior review of the whole pull request by the read-only reviewer subagent, with the active spec and the full diff loaded automatically. Use after implementing and before shipping, and after every round of fixes.
 argument-hint: "[focus, e.g. security]"
 context: fork

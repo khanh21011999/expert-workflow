@@ -6,7 +6,7 @@ disable-model-invocation: true
 ---
 Fix this bug: $ARGUMENTS
 
-For a bug whose fix needs a design change (schema, public API, several modules), stop and suggest /plan instead.
+For a bug whose fix needs a design change (schema, public API, several modules), stop and suggest /spec instead.
 
 1. Branch: if you are on the base branch, `git switch -c fix/<short-kebab-name>`.
 
@@ -28,5 +28,5 @@ For a bug whose fix needs a design change (schema, public API, several modules),
    - The regression test passes, and the Checks command from CLAUDE.md passes. Keep the output for the report.
 
 6. Review and report
-   - Run the /review skill (Skill tool) with the bug in one line as its focus, for example `/review fix for: checkout total wrong with coupon + gift card`. It loads the whole pull request itself. Fix blocker and major findings; at most 2 review rounds.
+   - Run the /spec-review skill (Skill tool) with the bug in one line as its focus, for example `/spec-review fix for: checkout total wrong with coupon + gift card`. It loads the whole pull request itself. Fix blocker and major findings; at most 2 review rounds.
    - Report: root cause, the fix, the regression test, verification output, other places with the same problem.

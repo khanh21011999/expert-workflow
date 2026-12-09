@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Strict senior-engineer review of a change against the spec and the full engineering standard (S1–S32). Use after implementing and before shipping. Run it through /review, which loads the spec and the whole pull request (.claude/hooks/track-changes.sh branch).
+description: Strict senior-engineer review of a change against the spec and the full engineering standard (S1–S32). Use after implementing and before shipping. Run it through /spec-review, which loads the spec and the whole pull request (.claude/hooks/track-changes.sh branch).
 tools: Read, Grep, Glob
 effort: high
 color: red

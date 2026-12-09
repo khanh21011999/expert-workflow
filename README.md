@@ -6,9 +6,9 @@ A Claude Code plugin that makes Claude work the way a senior engineer works, and
 
 Once a project is set up, Claude:
 
-- **plans before it codes.** `/plan` works in Claude Code's plan mode, where nothing can be edited, and the spec is written only after you approve the plan.
+- **plans before it codes.** `/spec` works in Claude Code's plan mode, where nothing can be edited, and the spec is written only after you approve the plan.
 - **checks its work with your project's own tools.** Your typecheck, linter, tests, coverage, secrets scan and dependency audit, listed in `CLAUDE.md` and run the same way in CI.
-- **is reviewed by someone who didn't write the code.** Read-only reviewer subagents check the whole pull request against a 32-section engineering standard; `/deep-review` uses several reviewers and checks every finding.
+- **is reviewed by someone who didn't write the code.** Read-only reviewer subagents check the whole pull request against your spec and a 32-section engineering standard. Claude Code's own `/code-review`, `/simplify` and `/security-review` add their checks on top.
 - **can't call it done without evidence.** A built-in prompt hook reads Claude's final message and sends it back to work if it claims success without passing checks, or with skipped tests or placeholders.
 - **works on a branch in small, reviewed pull requests,** and you merge.
 
@@ -83,7 +83,7 @@ Then restart Claude Code so the session tracker and the finish check load.
 /do <what you want, in plain words>
 ```
 
-`/do` picks the workflow (plan, feature, bugfix, refactor, spike, review, ship, release or learn), says which and why, and follows it. Type `/do` on its own to see where things stand and exactly what to type next. A plain request with no command is routed the same way.
+`/do` picks the workflow (spec, feature, bugfix, refactor, spike, spec-review, ship, release or learn), says which and why, and follows it. Type `/do` on its own to see where things stand and exactly what to type next. A plain request with no command is routed the same way.
 
 A feature, start to finish:
 
@@ -102,7 +102,7 @@ How a change moves from idea to `main`, and who decides at each step:
 ```mermaid
 flowchart TD
     A([Your request: /do or plain words]) --> B{"/do picks the workflow"}
-    B -->|new feature, schema, API| P["/plan in plan mode<br/>read-only research, questions,<br/>parallel Explore subagents"]
+    B -->|new feature, schema, API| P["/spec in plan mode<br/>read-only research, questions,<br/>parallel Explore subagents"]
     B -->|bug| F["/bugfix<br/>failing test first, smallest fix"]
     B -->|cleanup| R["/refactor<br/>characterization tests, small steps"]
     B -->|uncertain| S["/spike<br/>throwaway, never merged"]
@@ -116,9 +116,9 @@ flowchart TD
     R --> K
     I --> K["Run the Checks from CLAUDE.md"]
     K -->|fail| I
-    K -->|pass| RV["/review<br/>reviewer subagent, whole PR"]
+    K -->|pass| RV["/spec-review<br/>reviewer subagent, whole PR"]
     RV -->|blocker or major| I
-    RV -->|clean| SH["/ship<br/>Full checks, PR size, docs,<br/>you confirm the PR"]
+    RV -->|clean| SH["Full checks, PR size, docs<br/>then the built-in /ship<br/>opens and watches the PR"]
     SH --> CI["CI runs the same Full checks<br/>+ Claude PR review"]
     CI --> M{"You merge<br/>(branch protection)"}
     M --> RL["/release and /learn"]
@@ -154,17 +154,17 @@ flowchart LR
 | Step | What happens | Command | Who decides |
 | --- | --- | --- | --- |
 | **1. Explore** | Claude reads the code before writing anything. Give it what it can't see: tickets, logs, screenshots, constraints. | plain prompt | `CLAUDE.md` |
-| **2. Plan** | In plan mode (no edits possible), Claude asks what it can't infer, researches callers, helpers and installed library versions with parallel Explore subagents, and drafts a spec from the template: acceptance criteria, design, edge cases, non-functional requirements, PR plan, rollback. | `/plan` or `/do <feature>` | Claude |
-| **3. Critique** | The read-only plan-critic attacks the draft: what to cut, simpler designs, untestable criteria, broken callers, missing edge cases. | automatic in `/plan` | `plan-critic` |
+| **2. Plan** | In plan mode (no edits possible), Claude asks what it can't infer, researches callers, helpers and installed library versions with parallel Explore subagents, and drafts a spec from the template: acceptance criteria, design, edge cases, non-functional requirements, PR plan, rollback. | `/spec` or `/do <feature>` | Claude |
+| **3. Critique** | The read-only plan-critic attacks the draft: what to cut, simpler designs, untestable criteria, broken callers, missing edge cases. | automatic in `/spec` | `plan-critic` |
 | **4. Approve** | Claude shows the plan with Claude Code's plan approval. You approve it or say what to change. Only then is the spec written, as `Status: approved`. | plan approval | **You** |
 | **5. Implement** | One failing test per acceptance criterion first, then the tasks in order, each with a check and a checkpoint commit, with progress notes. | `/do build it` or `/goal …` | Claude |
 | **6. Verify** | The Checks command after every change; the Full checks before a PR. The finish check won't accept "done" without the evidence. | automatic | Your tools, the finish check |
-| **7. Review** | A fresh read-only reviewer checks the whole pull request against the spec and the standard. Blockers go back to step 5, for at most 3 rounds. | `/review` (automatic in the build commands) | `reviewer` |
-| **8. Ship** | Full checks, PR size, docs; you confirm, then Claude opens the PR mapping each criterion to its test, and answers every review comment. | `/do ship it`, `/address-review` | **You** confirm; CI |
+| **7. Review** | A fresh read-only reviewer checks the whole pull request against the spec and the standard. Blockers go back to step 5, for at most 3 rounds. | `/spec-review` (automatic in the build commands) | `reviewer` |
+| **8. Ship** | Full checks, PR size and docs; then Claude Code's built-in `/ship` commits, pushes, opens the PR (each criterion mapped to its test) and watches it for review feedback. `/address-review` answers every comment. | `/do ship it`, `/ship` | **You** confirm the push; CI |
 | **9. Merge** | CI runs the same Full checks; branch protection requires a green run and an approval. | GitHub | **You** |
 | **10. Release and learn** | Deploy with your confirmation, verify in production, roll back if unhealthy. Each mistake you correct becomes a rule. | `/release`, `/learn` | **You** |
 
-**Planning deserves the most effort.** `/plan` runs at the highest effort level. As a rule of thumb (not a measured figure), spend about 40% of a feature on the plan, 30% on implementing and 30% on review.
+**Planning deserves the most effort.** `/spec` runs at the highest effort level. As a rule of thumb (not a measured figure), spend about 40% of a feature on the plan, 30% on implementing and 30% on review.
 
 ---
 
@@ -177,18 +177,28 @@ You only need `/do`. The others are there when you want to pick the workflow you
 | `/do <request>` | **The one to remember.** Chooses the workflow, says which and why, then follows it. Alone: where things stand and the next thing to type. `… in the background` starts a separate session |
 | `/expert-workflow:init` | Installs or upgrades the workflow in a project |
 | `/setup-quality` | Sets up the project's quality tools and the Commands in `CLAUDE.md`, running each one; rerun after a stack change |
-| `/plan <what and why>` | Plan mode → questions → research → spec draft → `/critique` → your approval → spec written |
+| `/spec <what and why>` | Plan mode → questions → research → spec draft → `/critique` → your approval → spec written |
 | `/feature` | Build the approved spec: acceptance tests first, small commits, checks, up to 3 review rounds, a criterion-to-test report |
 | `/bugfix <symptom>` | Branch → failing test that reproduces it → root cause → smallest fix → review |
 | `/refactor <goal>` | Characterization tests → your approval of the steps → small behavior-preserving commits → review |
 | `/spike <question>` | Time-boxed throwaway prototype on a `spike/` branch; the write-up in `docs/spikes/` is what's kept |
-| `/review [focus]` | The reviewer subagent on the whole pull request, with the spec and the diff loaded automatically; waits for the findings. `/review security` reviews S14 and S16 only |
+| `/spec-review [focus]` | The reviewer subagent on the whole pull request against your spec and the standard, with both loaded automatically; waits for the findings. `/spec-review security` reviews S14 and S16 only |
 | `/critique [spec]` | The plan-critic subagent on a draft or the active spec; waits for the verdict |
-| `/deep-review [focus]` | A workflow for large or risky PRs: five reviewers with different focuses in parallel, then a separate agent tries to disprove each finding; you get only what survives. Costs several times a `/review` |
-| `/ship` | Full checks, PR size, docs, clean commits; asks you, then opens the PR. Never merges |
 | `/address-review` | Answers every PR comment: fixes it or explains why not; asks before sending replies |
 | `/release` | Pre-release checks, deploy and rollback only after you choose to, verification in production |
 | `/learn <correction>` | Turns a mistake into one rule in the right place: `CLAUDE.md`, a rule file, a permission rule or a linter rule |
+
+Claude Code's own commands fit around these; the kit uses them instead of making its own:
+
+| Built-in | When |
+| --- | --- |
+| `/ship` | After the Full checks pass: commits, pushes, opens the pull request and watches it for review feedback. `/do ship it` runs the checks first, then this |
+| `/code-review max` or `/code-review ultra` | Large or risky pull requests: a deeper review for correctness bugs (`ultra` runs many agents in the cloud and may be charged) |
+| `/simplify` | After a review flags duplication or complexity: four agents look for reuse, simplification, efficiency and the right abstraction, and apply fixes |
+| `/security-review` | Changes touching auth, payments, user data or external input |
+| `/plan` | Plan mode for a quick task that doesn't need a spec |
+
+The kit avoids these names on purpose: a project skill with the same name would hide the built-in command (or, for `/ship`, never load).
 
 Examples that work well:
 
@@ -221,11 +231,11 @@ No single layer is enough; together they cover each other's gaps.
 | Layer | What it does | Built from |
 | --- | --- | --- |
 | **Instructions** | `CLAUDE.md` (how to work, definition of done), area rules in `.claude/rules/` loaded by path, and the 32-section standard | Claude Code memory and skills |
-| **Approved plans** | `/plan` runs in plan mode, where edits aren't possible; you approve the plan before the spec exists | Plan mode |
+| **Approved plans** | `/spec` runs in plan mode, where edits aren't possible; you approve the plan before the spec exists | Plan mode |
 | **Your project's tools** | Typecheck, linter with anti-slop rules (no debug output, no TODOs, no skipped tests, no blanket suppressions, complexity limits), tests with changed-line coverage, secrets scan, dependency audit, architecture rules | Your toolchain, set up and verified by `/setup-quality` |
-| **Independent review** | Read-only reviewers who didn't write the code: `/critique`, `/review`, `/deep-review`, plus the Claude PR review in CI | Subagents, a workflow, GitHub Actions |
+| **Independent review** | Read-only reviewers who didn't write the code: `/critique` and `/spec-review` against your spec and standard; Claude Code's `/code-review`, `/simplify` and `/security-review`; the Claude PR review in CI | Subagents, built-in commands, GitHub Actions |
 | **The finish check** | A model reads Claude's final message; "done" without passing checks, or with skipped tests or placeholders, sends it back to work with the reason. Questions and `NEEDS_INPUT:` pass. When unsure it lets Claude stop, so it can't trap it in a loop | A prompt-based Stop hook (no script) |
-| **Permissions** | Secrets can't be read or edited; Claude can't edit its own settings, skills, agents or workflows; force pushes and `--no-verify` are denied; pushes, resets, `rm -rf`, publishing and deploys ask you | `.claude/settings.json` |
+| **Permissions** | Secrets can't be read or edited; Claude can't edit its own settings, skills or agents; force pushes and `--no-verify` are denied; pushes, resets, `rm -rf`, publishing and deploys ask you | `.claude/settings.json` |
 | **Sandbox** (optional) | Shell commands can't write outside the project or into Claude Code's settings, enforced by the operating system | Claude Code's sandbox |
 | **CI and branch protection** | The same Full checks on every PR; merges need a green run and your approval | GitHub |
 | **You** | Approve plans, confirm pushes and deploys, merge | |
@@ -245,7 +255,7 @@ The kit's only script, `.claude/hooks/track-changes.sh`. It judges nothing and b
 | `track-changes.sh branch` | The whole branch as its pull request will show it |
 | `track-changes.sh size` | Lines changed in that pull request, lock files not counted (for the PR size limit) |
 
-It runs as a `SessionStart` hook. A resumed, cleared or compacted session keeps its original starting point, and switching or creating branches during the session doesn't lose anything. Snapshots live in `.claude/.state/sessions/` and under `refs/claude/sessions/`, so git keeps them; the 30 most recent are kept. `/review`, `/deep-review`, `/do`, `/feature`, `/ship` and the status line use it.
+It runs as a `SessionStart` hook. A resumed, cleared or compacted session keeps its original starting point, and switching or creating branches during the session doesn't lose anything. Snapshots live in `.claude/.state/sessions/` and under `refs/claude/sessions/`, so git keeps them; the 30 most recent are kept. `/spec-review`, `/do`, `/feature` and the status line use it.
 
 The status line (opt-in) is the other small script: one line with the branch, files changed this session, the spec and its status, and the next command to type.
 
@@ -270,20 +280,20 @@ To reduce shared blind spots, set `model:` in the reviewer to a different model 
 
 | Feature | What the kit uses it for |
 | --- | --- |
-| **Plan mode** (`EnterPlanMode`, `ExitPlanMode`) | `/plan` researches without being able to edit, and you approve the plan with the built-in prompt |
+| **Plan mode** (`EnterPlanMode`, `ExitPlanMode`) | `/spec` researches without being able to edit, and you approve the plan with the built-in prompt |
 | **Interactive questions** (`AskUserQuestion`) | Clarifying requests, choosing a workflow, approving setup and refactor plans, opening PRs, deploys and rollbacks |
-| **Skills** with argument hints and dynamic context (`` !`cmd` ``) | `/do` loads the branch, spec, setup and PR state before reading your request; `/review` and `/critique` load the spec and diff themselves |
-| **Skills that run in a subagent** (`context: fork`, `background: false`) | `/review` and `/critique` run their agent and wait, so the build can act on the findings in the same turn |
+| **Skills** with argument hints and dynamic context (`` !`cmd` ``) | `/do` loads the branch, spec, setup and PR state before reading your request; `/spec-review` and `/critique` load the spec and diff themselves |
+| **Skills that run in a subagent** (`context: fork`, `background: false`) | `/spec-review` and `/critique` run their agent and wait, so the build can act on the findings in the same turn |
 | **Subagents** and **Explore** subagents | Read-only reviewers; parallel research during planning |
 | **Subagent memory** (`memory: project`) | Reviewers remember this codebase's recurring problems |
 | **Prompt-based hooks** | The finish check, with no script |
 | **Hooks** (`SessionStart`) | The session tracker |
 | **Permissions** and the **sandbox** | Protected files and commands; OS-level limits on shell writes |
-| **Dynamic workflows** | `/deep-review` |
+| **Built-in commands** | `/ship`, `/code-review`, `/simplify`, `/security-review` instead of kit copies |
 | **Background sessions** (`claude --bg`), **worktrees**, **cross-session messaging** | Independent work in parallel, with a notice when it finishes |
 | **`/goal`** | Let an approved spec run to completion in this session |
 | **Status line** | Where you are and what to type next |
-| **Effort levels** | `/plan` at `xhigh`, the reviewers at `high` |
+| **Effort levels** | `/spec` at `xhigh`, the reviewers at `high` |
 
 **Not switched on: agent teams.** They're experimental (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`) and change how Claude delegates for the whole session. They suit two jobs well:
 
@@ -342,7 +352,6 @@ Plus the ISO/IEC 25010 quality attributes and an expert mindset. Design and simp
 | `.claude/hooks/` | `track-changes.sh`, `statusline.sh` | Kit |
 | `.claude/agents/` | `plan-critic.md`, `reviewer.md` | Kit |
 | `.claude/skills/` | All the commands, plus `engineering-standards` and `setup-quality` | Kit |
-| `.claude/workflows/deep-review.js` | The `/deep-review` workflow | Kit |
 | `.claude/kit-manifest.txt` | The kit's files, so upgrades can remove ones a new version drops | Kit |
 | `.claude/agent-memory/` | What the reviewers learned (created as they work; commit it) | Agents |
 | `specs/TEMPLATE.md`, `docs/adr/TEMPLATE.md` | Spec and decision record templates | You |
@@ -361,6 +370,7 @@ Then run `/expert-workflow:init` in each project. It replaces only the kit's own
 **From version 1** (the one with guard scripts), the upgrade also:
 - removes the old scripts (`scripts/*.sh`, the guard hooks and `lib.sh`) and their hook entries and permission rules from `settings.json`;
 - moves the commands from `.claude/quality.conf` into the Commands section of `CLAUDE.md`, then deletes it;
+- removes the old kit `/plan`, `/review`, `/ship` and `/deep-review` (a skill of your own with one of those names is kept);
 - offers to replace the old lines in your "How to work here" section.
 
 Without the plugin, from a clone of this repository: `./install.sh /path/to/project [--upgrade] [--statusline] [--sandbox]`. Running it twice changes nothing.
@@ -374,11 +384,10 @@ Without the plugin, from a clone of this repository: `./install.sh /path/to/proj
 | The tracker or finish check doesn't run | Install `jq`; accept the workspace trust dialog; restart Claude Code; check `/hooks` |
 | "No session snapshot yet" | The tracker starts with a session: restart Claude Code in the project |
 | The finish check keeps sending Claude back | Read its reason. Usually the checks weren't run or failed; if the work is truly blocked, Claude should end with `NEEDS_INPUT:` |
-| The finish check let something through | It's a judgement, not a gate: `/review`, CI and branch protection are the hard stops |
+| The finish check let something through | It's a judgement, not a gate: `/spec-review`, CI and branch protection are the hard stops |
 | A question from Claude never closes | Questions wait for your answer. Set `askUserQuestionTimeout` (for example `5m`) in `/config` to let Claude carry on |
 | Too many permission prompts | Run `/fewer-permission-prompts`, or allow your test commands in `.claude/settings.local.json` |
 | The sandbox blocks a command that needs the network | Approve it when asked, or adjust the sandbox settings with `/sandbox` |
-| `/deep-review` isn't available | Dynamic workflows must be on (paid plans; on Pro, under Dynamic workflows in `/config`). Use `/review` |
 | Claude ignores a rule | Check `/context`; shorten `CLAUDE.md`; turn a no-exceptions rule into a permission rule or a linter rule |
 | Marketplace add fails on a private repo | `export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` and make sure your git login can read the repo |
 
@@ -389,7 +398,7 @@ Without the plugin, from a clone of this repository: `./install.sh /path/to/proj
 - **The finish check and the reviewers are models.** They catch a lot, not everything. The hard gates are permission rules, the sandbox, CI and branch protection, and you.
 - **Without the sandbox, shell commands aren't restricted beyond the permission rules.** Turn it on where your platform supports it.
 - **Branch protection is on GitHub, not in the kit.** Until you enable it, nothing stops a merge to `main` except your confirmation of pushes.
-- **Newer Claude Code features.** Plan mode approval, the subagent skills, memory, workflows, background sessions and prompt hooks were written from the documentation; the kit's tests cover the two scripts and the installer, not a live session. Report anything that misbehaves.
+- **Newer Claude Code features.** Plan mode approval, the subagent skills, memory, background sessions and prompt hooks were written from the documentation; the kit's tests cover the two scripts and the installer, not a live session. Report anything that misbehaves.
 - **Some things stay human.** Keep human review for anything high-risk: auth, payments, data migrations, infrastructure.
 
 ---

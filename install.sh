@@ -3,7 +3,7 @@
 #
 #   ./install.sh [PROJECT_DIR] [--upgrade] [--statusline] [--sandbox]
 #
-#   --upgrade     replace the kit's own files (skills, agents, workflows, the two hook scripts) with this
+#   --upgrade     replace the kit's own files (skills, agents, the two hook scripts) with this
 #                 version, and remove kit files that this version no longer has
 #   --statusline  show the workflow state and the next command in Claude Code's status line
 #   --sandbox     turn on Claude Code's sandbox, which limits what shell commands can write
@@ -58,7 +58,7 @@ SETTINGS_NEW=$(mktemp)
 
 ADDED=() UPDATED=() REMOVED=() MERGED=()
 MANIFEST=.claude/kit-manifest.txt
-KIT_FILES=$(cd "$KIT" && find .claude/hooks .claude/agents .claude/skills .claude/workflows -type f | sed 's#^\./##' | sort)
+KIT_FILES=$(cd "$KIT" && find .claude/hooks .claude/agents .claude/skills -type f | sed 's#^\./##' | sort)
 
 # ---- kit-owned files: added, or replaced on --upgrade
 while IFS= read -r rel; do
@@ -78,9 +78,23 @@ if $UPGRADE; then
              scripts/approve-spec.sh scripts/run-checks.sh scripts/quality-gate.sh scripts/pr-diff.sh scripts/claude-loop.sh scripts/selftest.sh
          } | sort -u)
   while IFS= read -r rel; do
-    [ -n "$rel" ] && [ -f "$rel" ] && ! grep -qxF "$rel" <<< "$KIT_FILES" && rm -f "$rel" && REMOVED+=("$rel")
+    if [ -n "$rel" ] && [ -f "$rel" ] && ! grep -qxF "$rel" <<< "$KIT_FILES"; then
+      rm -f "$rel"; rmdir "$(dirname "$rel")" 2>/dev/null; REMOVED+=("$rel")
+    fi
   done <<< "$OLD"
-  rmdir scripts 2>/dev/null || true
+  # Skills and the workflow that earlier versions installed under names Claude Code now uses itself
+  # (/plan, /review, /ship) or that it replaces (/deep-review). Removed only if they are still the kit's.
+  while IFS='|' read -r rel sig; do
+    if [ -f "$rel" ] && grep -q "$sig" "$rel"; then
+      rm -f "$rel"; rmdir "$(dirname "$rel")" 2>/dev/null; REMOVED+=("$rel")
+    fi
+  done <<'LEGACY'
+.claude/skills/plan/SKILL.md|^description: \(Plan a feature in plan mode\|Research the codebase and write a spec\)
+.claude/skills/review/SKILL.md|^description: Independent senior review of the whole pull request by the read-only reviewer
+.claude/skills/ship/SKILL.md|^description: Final checks, clean commits and a small, well-described pull request
+.claude/workflows/deep-review.js|name: 'deep-review'
+LEGACY
+  rmdir scripts .claude/workflows 2>/dev/null || true
 fi
 printf '%s\n' "$KIT_FILES" > "$MANIFEST"
 

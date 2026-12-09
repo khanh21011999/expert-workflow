@@ -25,6 +25,6 @@ fi
 if grep -q '<FILL: command' CLAUDE.md 2>/dev/null; then next="/setup-quality"
 elif [ "$branch" = "$base" ] || [ "$branch" = detached ]; then next="/do <what you want>"
 elif [ "$status" = approved ]; then next="/do build it  ·  /do ship it"
-elif [ "${changed:-0}" -gt 0 ]; then next="/review  ·  /do ship it"
+elif [ "${changed:-0}" -gt 0 ]; then next="/spec-review  ·  /do ship it"
 else next="/do <what you want>"; fi
 echo "$line · next: $next"
